@@ -1,0 +1,49 @@
+const catchAsync = require("../utils/catchAsync");
+const AppError = require("../utils/appError");
+const reportService = require("../services/report.service");
+
+exports.generateCustomerReport = catchAsync(async (req, res, next) => {
+  const report = await reportService.generateCustomerReport();
+  res.status(200).json({
+    status: "success",
+    data: {
+      report,
+    },
+  });
+});
+
+exports.generateTechnicianPerformanceReport = catchAsync(async (req, res, next) => {
+  const { startDate, endDate } = req.query;
+  if (!startDate || !endDate) {
+    return next(new AppError("Please provide startDate and endDate for the report.", 400));
+  }
+  const report = await reportService.generateTechnicianPerformanceReport(startDate, endDate);
+  res.status(200).json({
+    status: "success",
+    data: {
+      report,
+    },
+  });
+});
+
+exports.generateInstallmentReport = catchAsync(async (req, res, next) => {
+  const report = await reportService.generateInstallmentReport();
+  res.status(200).json({
+    status: "success",
+    data: {
+      report,
+    },
+  });
+});
+
+exports.generateStockReport = catchAsync(async (req, res, next) => {
+  const report = await reportService.generateStockReport();
+  res.status(200).json({
+    status: "success",
+    data: {
+      report,
+    },
+  });
+});
+
+

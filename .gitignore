@@ -1,0 +1,76 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.npm/
+.eslintcache
+.next/ # Next.js build output
+.nuxt/ # Nuxt.js build output
+dist/ # Common build output directory
+build/ # Another common build output directory
+out/ # Another common build output directory for some frameworks
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Directories for modules
+# .pnp/
+# .pnp.js
+
+# Coverage directory
+coverage/
+
+# Environment variables
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# Editor/IDE specific
+.vscode/ # VS Code
+.idea/ # IntelliJ IDEA / WebStorm
+*.sublime-project
+*.sublime-workspace
+.DS_Store # macOS
+Thumbs.db # Windows
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Yarn Integrity file
+.yarn-integrity
+
+# ReSharper files
+_ReSharper.Caches/
+*.DotSettings
+*.DotSettings.user
+
+# Mac OS X folder attributes
+.Trashes
+._*
+
+# Temporary files
+*.tmp
+*~
+
+# Misc
+.cache/
+.byond/

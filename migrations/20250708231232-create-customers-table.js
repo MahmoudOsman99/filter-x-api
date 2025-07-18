@@ -1,0 +1,99 @@
+
+'use strict';
+
+/** @type {import('sequelize-cli').Migration} */
+module.exports = {
+  async up (queryInterface, Sequelize) {
+    await queryInterface.createTable('customers', {
+      id: {
+        type: Sequelize.INTEGER,
+        primaryKey: true,
+        autoIncrement: true,
+      },
+      user_id: {
+        type: Sequelize.INTEGER,
+        allowNull: true, // Can be null if customer is not a registered user
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
+      name: {
+        type: Sequelize.STRING(200),
+        allowNull: false,
+      },
+      phone: {
+        type: Sequelize.STRING(20),
+        allowNull: false,
+      },
+      phone2: {
+        type: Sequelize.STRING(20),
+      },
+      address: {
+        type: Sequelize.TEXT,
+      },
+      location: {
+        type: Sequelize.TEXT,
+      },
+      governorate_id: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+        references: {
+          model: 'governorates',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'RESTRICT',
+      },
+      is_internal: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: false,
+      },
+      notes: {
+        type: Sequelize.TEXT,
+      },
+      customer_secret_code: {
+        type: Sequelize.STRING(10),
+      },
+      is_active_for_visits: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: true,
+      },
+      registration_date: {
+        type: Sequelize.DATEONLY,
+      },
+      last_visit_date: {
+        type: Sequelize.DATEONLY,
+      },
+      next_maintenance_date: {
+        type: Sequelize.DATEONLY,
+      },
+      total_purchases: {
+        type: Sequelize.DECIMAL(15, 2),
+        defaultValue: 0,
+      },
+      customer_type: {
+        type: Sequelize.ENUM('individual', 'company'),
+        defaultValue: 'individual',
+      },
+      created_at: {
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+      },
+    });
+  },
+
+  async down (queryInterface, Sequelize) {
+    await queryInterface.dropTable('customers');
+  }
+};
+
+
+
+

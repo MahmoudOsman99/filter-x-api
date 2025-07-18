@@ -1,0 +1,158 @@
+
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/database");
+const Technician = require("./technician.model");
+const Customer = require("./customer.model");
+const TechnicalVisit = require("./technicalVisit.model");
+const Installment = require("./installment.model");
+const User = require("./user.model");
+
+const DailyAssignment = sequelize.define(
+  "DailyAssignment",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+    technician_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      comment: "معرف الفني",
+      references: {
+        model: Technician,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+    },
+    assignment_date: {
+      type: DataTypes.DATEONLY,
+      allowNull: false,
+      comment: "تاريخ المهمة",
+    },
+    assignment_type: {
+      type: DataTypes.ENUM(
+        "installment_collection",
+        "technical_visit",
+        "maintenance",
+        "complaint"
+      ),
+      allowNull: false,
+      comment: "نوع المهمة",
+    },
+    customer_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      comment: "معرف العميل",
+      references: {
+        model: Customer,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+    },
+    visit_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الزيارة (إن وجد)",
+      references: {
+        model: TechnicalVisit,
+        key: "id",
+      },
+      onDelete: "SET NULL",
+    },
+    installment_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف القسط (إن وجد)",
+      references: {
+        model: Installment,
+        key: "id",
+      },
+      onDelete: "SET NULL",
+    },
+    priority: {
+      type: DataTypes.ENUM("urgent", "high", "medium", "low"),
+      defaultValue: "medium",
+      comment: "الأولوية",
+    },
+    status: {
+      type: DataTypes.ENUM(
+        "pending",
+        "in_progress",
+        "completed",
+        "postponed",
+        "cancelled"
+      ),
+      defaultValue: "pending",
+      comment: "الحالة",
+    },
+    expected_amount: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "المبلغ المتوقع",
+    },
+    collected_amount: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "المبلغ المحصل",
+    },
+    commission_amount: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "مبلغ العمولة",
+    },
+    required_candles: {
+      type: DataTypes.JSON,
+      comment: "قائمة الشموع المطلوبة",
+    },
+    notes: {
+      type: DataTypes.TEXT,
+      comment: "ملاحظات المهمة",
+    },
+    completion_notes: {
+      type: DataTypes.TEXT,
+      comment: "ملاحظات الإنجاز",
+    },
+    completed_at: {
+      type: DataTypes.DATE,
+      comment: "وقت الإنجاز",
+    },
+    created_by: {
+      type: DataTypes.INTEGER,
+      comment: "من أنشأ المهمة",
+      references: {
+        model: User,
+        key: "id",
+      },
+      onDelete: "SET NULL",
+    },
+    created_at: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
+    updated_at: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+      onUpdate: DataTypes.NOW,
+    },
+  },
+  {
+    tableName: "daily_assignments",
+    timestamps: false,
+    indexes: [
+      { fields: ["technician_id", "assignment_date"] },
+      { fields: ["assignment_type"] },
+      { fields: ["status"] },
+      { fields: ["priority"] },
+      { fields: ["customer_id"] },
+    ],
+  }
+);
+
+DailyAssignment.belongsTo(Technician, { foreignKey: "technician_id" });
+DailyAssignment.belongsTo(Customer, { foreignKey: "customer_id" });
+DailyAssignment.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
+DailyAssignment.belongsTo(Installment, { foreignKey: "installment_id" });
+DailyAssignment.belongsTo(User, { foreignKey: "created_by" });
+
+module.exports = DailyAssignment;
+
+

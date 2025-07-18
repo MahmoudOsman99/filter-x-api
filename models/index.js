@@ -1,0 +1,127 @@
+const sequelize = require("../config/database");
+const { DataTypes } = require("sequelize");
+
+// Import models
+const Governorate = require("./governorate.model");
+const Supplier = require("./supplier.model");
+const User = require("./user.model");
+const Technician = require("./technician.model");
+const Customer = require("./customer.model");
+const Filter = require("./filter.model");
+const CandleType = require("./candleType.model");
+const SparePart = require("./sparePart.model");
+const Product = require("./product.model");
+const Installment = require("./installment.model");
+const InstallmentPayment = require("./installmentPayment.model");
+const TechnicalVisit = require("./technicalVisit.model");
+const VisitDetail = require("./visitDetail.model");
+const Invoice = require("./invoice.model");
+const InvoiceItem = require("./invoiceItem.model");
+const CommissionSetting = require("./commissionSetting.model");
+const TechnicianCommission = require("./technicianCommission.model");
+const DailyAssignment = require("./dailyAssignment.model");
+const VisitRating = require("./visitRating.model");
+const CustomerRequest = require("./customerRequest.model");
+const TechnicianDailySummary = require("./technicianDailySummary.model");
+
+// Define Associations
+// Governorate associations
+Governorate.hasMany(User, { foreignKey: "governorate_id" });
+Governorate.hasMany(Technician, { foreignKey: "governorate_id" });
+Governorate.hasMany(Customer, { foreignKey: "governorate_id" });
+Governorate.hasMany(Supplier, { foreignKey: "governorate_id" });
+
+// Supplier associations
+Supplier.hasMany(Filter, { foreignKey: "supplier_id" });
+Supplier.hasMany(CandleType, { foreignKey: "supplier_id" });
+Supplier.hasMany(SparePart, { foreignKey: "supplier_id" });
+Supplier.hasMany(Product, { foreignKey: "supplier_id" });
+
+// User associations
+User.hasMany(Installment, { foreignKey: "created_by" });
+User.hasMany(TechnicalVisit, { foreignKey: "responsible_employee_id", as: "ResponsibleForVisits" });
+User.hasMany(TechnicalVisit, { foreignKey: "created_by", as: "CreatedVisits" });
+User.hasMany(Invoice, { foreignKey: "created_by" });
+User.hasMany(InstallmentPayment, { foreignKey: "received_by" });
+User.hasMany(DailyAssignment, { foreignKey: "created_by" });
+
+// Technician associations
+Technician.hasMany(TechnicalVisit, { foreignKey: "technician_id" });
+Technician.hasMany(TechnicianCommission, { foreignKey: "technician_id" });
+Technician.hasMany(DailyAssignment, { foreignKey: "technician_id" });
+Technician.hasMany(VisitRating, { foreignKey: "technician_id" });
+Technician.hasMany(CustomerRequest, { foreignKey: "assigned_technician_id" });
+Technician.hasMany(TechnicianDailySummary, { foreignKey: "technician_id" });
+
+// Customer associations
+Customer.hasMany(Installment, { foreignKey: "customer_id" });
+Customer.hasMany(TechnicalVisit, { foreignKey: "customer_id" });
+Customer.hasMany(Invoice, { foreignKey: "customer_id" });
+Customer.hasMany(DailyAssignment, { foreignKey: "customer_id" });
+Customer.hasMany(VisitRating, { foreignKey: "customer_id" });
+Customer.hasMany(CustomerRequest, { foreignKey: "customer_id" });
+
+// Filter associations
+Filter.hasMany(TechnicalVisit, { foreignKey: "filter_id" });
+Customer.belongsTo(Filter, { foreignKey: "filter_id" }); // Customer has one filter
+
+// Installment associations
+Installment.hasMany(InstallmentPayment, { foreignKey: "installment_id" });
+Installment.hasMany(DailyAssignment, { foreignKey: "installment_id" });
+
+// TechnicalVisit associations
+TechnicalVisit.hasMany(VisitDetail, { foreignKey: "visit_id" });
+TechnicalVisit.hasMany(Invoice, { foreignKey: "visit_id" });
+TechnicalVisit.hasMany(TechnicianCommission, { foreignKey: "visit_id" });
+TechnicalVisit.hasMany(DailyAssignment, { foreignKey: "visit_id" });
+TechnicalVisit.hasOne(VisitRating, { foreignKey: "visit_id" });
+TechnicalVisit.hasMany(CustomerRequest, { foreignKey: "visit_id" });
+
+// Invoice associations
+Invoice.hasMany(InvoiceItem, { foreignKey: "invoice_id" });
+
+// Product associations
+Product.hasMany(Installment, { foreignKey: "product_id" });
+Product.hasMany(InvoiceItem, { foreignKey: "item_id", constraints: false, scope: { item_type: 'product' } });
+
+// Sync all models with the database
+const syncDatabase = async () => {
+  try {
+    await sequelize.authenticate();
+    console.log("Connection to the database has been established successfully.");
+    // Use force: true only in development to drop and re-create tables
+    // await sequelize.sync({ force: true }); 
+    await sequelize.sync({ alter: true }); // Re-enable sync with alter: true for development
+    console.log("Database connection established. Using migrations for schema management.");
+  } catch (error) {
+    console.error("Unable to connect to the database:", error);
+  }
+};
+
+module.exports = {
+  sequelize,
+  syncDatabase,
+  Governorate,
+  Supplier,
+  User,
+  Technician,
+  Customer,
+  Filter,
+  CandleType,
+  SparePart,
+  Product,
+  Installment,
+  InstallmentPayment,
+  TechnicalVisit,
+  VisitDetail,
+  Invoice,
+  InvoiceItem,
+  CommissionSetting,
+  TechnicianCommission,
+  DailyAssignment,
+  VisitRating,
+  CustomerRequest,
+  TechnicianDailySummary,
+};
+
+
