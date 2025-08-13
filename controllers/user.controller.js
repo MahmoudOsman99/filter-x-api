@@ -66,4 +66,22 @@ exports.updateUser = catchAsync(async (req, res, next) => {
 
 exports.deleteUser = factory.deleteOne(User);
 
+// Get current user profile
+exports.getMe = catchAsync(async (req, res, next) => {
+  const user = await User.findByPk(req.user.id, {
+    attributes: { exclude: ['password_hash'] }
+  });
+
+  if (!user) {
+    return next(new AppError("User not found", 404));
+  }
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      user
+    }
+  });
+});
+
 

@@ -30,6 +30,8 @@ const visitRatingRoutes = require("./routes/visitRating.routes");
 const customerRequestRoutes = require("./routes/customerRequest.routes");
 const technicianDailySummaryRoutes = require("./routes/technicianDailySummary.routes");
 const reportRoutes = require("./routes/report.routes");
+// const dueVisitsRoutes = require("./routes/dueVisits.routes");
+const dueVisitsRoutes = require("./routes/dueVisits.routes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -85,6 +87,7 @@ app.use("/api/v1/visit-ratings", visitRatingRoutes);
 app.use("/api/v1/customer-requests", customerRequestRoutes);
 app.use("/api/v1/technician-daily-summaries", technicianDailySummaryRoutes);
 app.use("/api/v1/reports", reportRoutes);
+app.use("/api/v1/due-visits", dueVisitsRoutes);
 
 // Error handling middleware
 app.use(errorHandler);
@@ -92,10 +95,10 @@ app.use(errorHandler);
 // Start the server and sync database
 const startServer = async () => {
   try {
-    logger.info('🚀 Starting Filter-X API Server...');
+    // logger.info('🚀 Starting Filter-X API Server...');
     
     await syncDatabase();
-    logger.info('✅ Database synchronized successfully');
+    // logger.info('✅ Database synchronized successfully');
     
     app.listen(PORT, () => {
       // logger.info(`🌟 Server running on port ${PORT}`);

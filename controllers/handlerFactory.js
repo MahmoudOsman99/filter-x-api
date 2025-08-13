@@ -51,11 +51,20 @@ exports.createOne = (Model) =>
     });
   });
 
-exports.getOne = (Model, popOptions) =>
+  //! because password_hash issu
+
+  exports.getOne = (Model, popOptions) =>
   catchAsync(async (req, res, next) => {
-    let query = Model.findByPk(req.params.id);
-    if (popOptions) query = query.include(popOptions);
-    const doc = await query;
+    let queryOptions = {};
+    if (popOptions) {
+      queryOptions.include = popOptions.map(option => {
+        // if (option.model && option.model.name === 'User' && !option.attributes) {
+        //   return { ...option, attributes: { exclude: ['password_hash'] } };
+        // }
+        return option;
+      });
+    }
+    const doc = await Model.findByPk(req.params.id, queryOptions);
 
     if (!doc) {
       return next(new AppError("No document found with that ID", 404));
@@ -69,76 +78,178 @@ exports.getOne = (Model, popOptions) =>
     });
   });
 
+
+// exports.getOne = (Model, popOptions) =>
+//   catchAsync(async (req, res, next) => {
+//     let queryOptions = {};
+//     if (popOptions) queryOptions.include = popOptions;
+//     const doc = await Model.findByPk(req.params.id, queryOptions);
+
+//     if (!doc) {
+//       return next(new AppError("No document found with that ID", 404));
+//     }
+
+//     res.status(200).json({
+//       status: "success",
+//       data: {
+//         data: doc,
+//       },
+//     });
+//   });
+
 exports.getAll = (Model, popOptions) =>
-  catchAsync(async (req, res, next) => {
-    // Filtering
-    const queryObj = { ...req.query };
-    const excludedFields = ["page", "sort", "limit", "fields"];
-    excludedFields.forEach((el) => delete queryObj[el]);
+catchAsync(async (req, res, next) => {
+  // Filtering
+  const queryObj = { ...req.query };
+  const excludedFields = ["page", "sort", "limit", "fields"];
+  excludedFields.forEach((el) => delete queryObj[el]);
 
-    let filter = {};
-    for (const key in queryObj) {
-      if (queryObj.hasOwnProperty(key)) {
-        // Handle basic filtering for exact matches
-        filter[key] = queryObj[key];
-      }
+  let filter = {};
+  for (const key in queryObj) {
+    if (queryObj.hasOwnProperty(key)) {
+      // Handle basic filtering for exact matches
+      filter[key] = queryObj[key];
     }
+  }
 
-    // Advanced filtering (e.g., gt, gte, lt, lte)
-    let queryStr = JSON.stringify(queryObj);
-    queryStr = queryStr.replace(/\b(gte|gt|lte|lt)\b/g, (match) => `$${match}`);
-    const parsedQuery = JSON.parse(queryStr);
+  // Advanced filtering (e.g., gt, gte, lt, lte)
+  let queryStr = JSON.stringify(queryObj);
+  queryStr = queryStr.replace(/\b(gte|gt|lte|lt)\b/g, (match) => `$${match}`);
+  const parsedQuery = JSON.parse(queryStr);
 
-    for (const key in parsedQuery) {
-      if (parsedQuery.hasOwnProperty(key) && typeof parsedQuery[key] === "object") {
-        for (const operator in parsedQuery[key]) {
-          if (parsedQuery[key].hasOwnProperty(operator)) {
-            filter[key] = { [Op[operator.replace('$', '')]]: parsedQuery[key][operator] };
-          }
+  for (const key in parsedQuery) {
+    if (parsedQuery.hasOwnProperty(key) && typeof parsedQuery[key] === "object") {
+      for (const operator in parsedQuery[key]) {
+        if (parsedQuery[key].hasOwnProperty(operator)) {
+          filter[key] = { [Op[operator.replace("$", "")]]: parsedQuery[key][operator] };
         }
       }
     }
+  }
 
-    let query = { where: filter };
+  let queryOptions = { where: filter };
 
-    // Sorting
-    if (req.query.sort) {
-      const sortBy = req.query.sort.split(",").map(field => {
-        if (field.startsWith("-")) {
-          return [field.substring(1), "DESC"];
-        } else {
-          return [field, "ASC"];
-        }
-      });
-      query.order = sortBy;
-    } else {
-      query.order = [["created_at", "DESC"]];
-    }
-
-    // Field limiting
-    if (req.query.fields) {
-      const fields = req.query.fields.split(",").map(field => field.trim());
-      query.attributes = fields;
-    }
-
-    // Pagination
-    const page = req.query.page * 1 || 1;
-    const limit = req.query.limit * 1 || 100;
-    const offset = (page - 1) * limit;
-    query.limit = limit;
-    query.offset = offset;
-
-    if (popOptions) query.include = popOptions;
-
-    const docs = await Model.findAndCountAll(query);
-
-    res.status(200).json({
-      status: "success",
-      results: docs.count,
-      data: {
-        data: docs.rows,
-      },
+  // Sorting
+  if (req.query.sort) {
+    const sortBy = req.query.sort.split(",").map(field => {
+      if (field.startsWith("-")) {
+        return [field.substring(1), "DESC"];
+      } else {
+        return [field, "ASC"];
+      }
     });
+    queryOptions.order = sortBy;
+  } else {
+    queryOptions.order = [["created_at", "DESC"]];
+  }
+
+  // Field limiting
+  if (req.query.fields) {
+    const fields = req.query.fields.split(",").map(field => field.trim());
+    queryOptions.attributes = fields;
+  }
+
+  // Pagination
+  const page = req.query.page * 1 || 1;
+  const limit = req.query.limit * 1 || 100;
+  const offset = (page - 1) * limit;
+  queryOptions.limit = limit;
+  queryOptions.offset = offset;
+
+  if (popOptions) {
+    queryOptions.include = popOptions.map(option => {
+      // if (option.model && option.model.name === 'User' && !option.attributes) {
+      //   return { ...option, attributes: { exclude: ['password_hash'] } };
+      // }
+      return option;
+    });
+  }
+
+  const docs = await Model.findAndCountAll(queryOptions);
+
+  res.status(200).json({
+    status: "success",
+    results: docs.count,
+    data: {
+      data: docs.rows,
+    },
   });
+});
+
+
+
+
+//! because password_hash issu
+// exports.getAll = (Model, popOptions) =>
+//   catchAsync(async (req, res, next) => {
+//     // Filtering
+//     const queryObj = { ...req.query };
+//     const excludedFields = ["page", "sort", "limit", "fields"];
+//     excludedFields.forEach((el) => delete queryObj[el]);
+
+//     let filter = {};
+//     for (const key in queryObj) {
+//       if (queryObj.hasOwnProperty(key)) {
+//         // Handle basic filtering for exact matches
+//         filter[key] = queryObj[key];
+//       }
+//     }
+
+//     // Advanced filtering (e.g., gt, gte, lt, lte)
+//     let queryStr = JSON.stringify(queryObj);
+//     queryStr = queryStr.replace(/\b(gte|gt|lte|lt)\b/g, (match) => `$${match}`);
+//     const parsedQuery = JSON.parse(queryStr);
+
+//     for (const key in parsedQuery) {
+//       if (parsedQuery.hasOwnProperty(key) && typeof parsedQuery[key] === "object") {
+//         for (const operator in parsedQuery[key]) {
+//           if (parsedQuery[key].hasOwnProperty(operator)) {
+//             filter[key] = { [Op[operator.replace('$', '')]]: parsedQuery[key][operator] };
+//           }
+//         }
+//       }
+//     }
+
+//     let queryOptions = { where: filter };
+
+//     // Sorting
+//     if (req.query.sort) {
+//       const sortBy = req.query.sort.split(",").map(field => {
+//         if (field.startsWith("-")) {
+//           return [field.substring(1), "DESC"];
+//         } else {
+//           return [field, "ASC"];
+//         }
+//       });
+//       queryOptions.order = sortBy;
+//     } else {
+//       queryOptions.order = [["created_at", "DESC"]];
+//     }
+
+//     // Field limiting
+//     if (req.query.fields) {
+//       const fields = req.query.fields.split(",").map(field => field.trim());
+//       queryOptions.attributes = fields;
+//     }
+
+//     // Pagination
+//     const page = req.query.page * 1 || 1;
+//     const limit = req.query.limit * 1 || 100;
+//     const offset = (page - 1) * limit;
+//     queryOptions.limit = limit;
+//     queryOptions.offset = offset;
+
+//     if (popOptions) queryOptions.include = popOptions;
+
+//     const docs = await Model.findAndCountAll(queryOptions);
+
+//     res.status(200).json({
+//       status: "success",
+//       results: docs.count,
+//       data: {
+//         data: docs.rows,
+//       },
+//     });
+//   });
 
 

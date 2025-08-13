@@ -77,6 +77,26 @@ TechnicalVisit.hasMany(DailyAssignment, { foreignKey: "visit_id" });
 TechnicalVisit.hasOne(VisitRating, { foreignKey: "visit_id" });
 TechnicalVisit.hasMany(CustomerRequest, { foreignKey: "visit_id" });
 
+// // VisitDetail associations
+// VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id", as: "TechnicalVisit" });
+// VisitDetail.belongsTo(CandleType, { foreignKey: "candle_type_id", as: "CandleType" });
+// VisitDetail.belongsTo(SparePart, { foreignKey: "spare_part_id", as: "SparePart" });
+// VisitDetail.belongsTo(Product, { foreignKey: "product_id", as: "Product" });
+// VisitDetail associations
+VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
+VisitDetail.belongsTo(CandleType, { foreignKey: "candle_type_id" });
+VisitDetail.belongsTo(SparePart, { foreignKey: "spare_part_id" });
+VisitDetail.belongsTo(Product, { foreignKey: "product_id" });
+
+// CandleType associations
+CandleType.hasMany(VisitDetail, { foreignKey: "candle_type_id" });
+
+// SparePart associations  
+SparePart.hasMany(VisitDetail, { foreignKey: "spare_part_id" });
+
+// Product associations (additional)
+Product.hasMany(VisitDetail, { foreignKey: "product_id" });
+
 // Invoice associations
 Invoice.hasMany(InvoiceItem, { foreignKey: "invoice_id" });
 

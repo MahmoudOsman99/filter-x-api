@@ -83,6 +83,7 @@ const seedDatabase = async () => {
     const customer = await Customer.create({
       user_id: customerUser.id,
       name: customerUser.full_name, // Corrected: Use customerUser.full_name for the 'name' field
+      cardNumber: 1,
       phone: "0111234567",
       address: "123 Main St, Cairo",
       governorate_id: governorates[0].id,
@@ -97,7 +98,7 @@ const seedDatabase = async () => {
       installation_date: new Date(),
       last_maintenance_date: new Date(),
       next_maintenance_date: new Date(new Date().setMonth(new Date().getMonth() + 6)),
-      filter_type: "5-stage RO",
+      filter_type: "5-stage non-RO",
       status: "active",
       name: "Filter-X 5 Stage",
       stages_count: 5,

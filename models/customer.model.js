@@ -11,6 +11,10 @@ const Customer = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
+    cardNumber: {
+      type: DataTypes.INTEGER,
+      
+    },
     name: {
       type: DataTypes.STRING(200),
       allowNull: false,

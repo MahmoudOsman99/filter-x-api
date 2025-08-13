@@ -33,6 +33,30 @@ const VisitDetail = sequelize.define(
       type: DataTypes.INTEGER,
       comment: "معرف العنصر (شمعة أو قطعة غيار أو قسط)",
     },
+    candle_type_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف نوع الشمعة",
+      references: {
+        model: CandleType,
+        key: "id",
+      },
+    },
+    spare_part_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف قطعة الغيار",
+      references: {
+        model: SparePart,
+        key: "id",
+      },
+    },
+    product_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف المنتج",
+      references: {
+        model: Product,
+        key: "id",
+      },
+    },
     item_name: {
       type: DataTypes.STRING(200),
       allowNull: false,
