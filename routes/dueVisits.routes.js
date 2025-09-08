@@ -1,8 +1,9 @@
 const express = require("express");
-// const dueVisitsController = require("../controllers/dueVisits.controller");
-const dueVisitsController = require("../controllers/dueVisits.sequelize.controller");
+const dueInstallmentVisitsController = require("../controllers/dueInstallmentVisits.controller");
+const dueCandleVisits = require("../controllers/dueTechnicalVisits.controller");
 const authController = require("../controllers/auth.controller");
 const { restrictTo } = require("../middleware/permission");
+const { roles } = require("../config/roles");
 
 const router = express.Router();
 
@@ -10,25 +11,52 @@ const router = express.Router();
 router.use(authController.protect);
 
 // مسارات الزيارات المستحقة للشمعات
-router.get("/due-candle-visits", dueVisitsController.getDueCandleVisits);
+router
+  .route("/due-candle-visits")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    dueCandleVisits.getDueCandleVisits
+  );
+
+router
+  .route("/done-candle-visits")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    dueCandleVisits.getDoneCandleVisits
+  );
 
 // مسارات الأقساط المستحقة
-router.get("/due-installments", dueVisitsController.getDueInstallments);
+router
+  .route("/due-installments")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    dueInstallmentVisitsController.getDueInstallments
+  );
+router
+  .route("/collected-installments")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    dueInstallmentVisitsController.getCollectedInstallments
+  );
 
 // مسار الملخص الشامل
-router.get("/due-summary", dueVisitsController.getDueSummary);
+router
+  .route("/due-summary")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    dueInstallmentVisitsController.getDueSummary
+  );
 
-// إنشاء زيارة فنية تلقائية للشمعات المستحقة
-router.post("/automatic-candle-visit", 
-  restrictTo("admin", "technician"),
-  dueVisitsController.createAutomaticCandleVisit
-);
+// // إنشاء زيارة فنية تلقائية للشمعات المستحقة
+// router.post("/automatic-candle-visit",
+//   restrictTo("admin", "technician"),
+//   dueVisitsController.createAutomaticCandleVisit
+// );
 
-// إنشاء تذكير للقسط المستحق
-router.post("/installment-reminder",
-  restrictTo("admin", "collector"),
-  dueVisitsController.createInstallmentReminder
-);
+// // إنشاء تذكير للقسط المستحق
+// router.post("/installment-reminder",
+//   restrictTo("admin", "collector"),
+//   dueVisitsController.createInstallmentReminder
+// );
 
 module.exports = router;
-

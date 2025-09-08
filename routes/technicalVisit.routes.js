@@ -24,18 +24,18 @@ module.exports = router;
 
 
 
-// إضافة routes للزيارات والأقساط المستحقة
-const dueVisitsController = require("../controllers/dueVisits.controller");
+// // إضافة routes للزيارات والأقساط المستحقة
+// const dueVisitsController = require("../controllers/dueVisits.controller");
 
-router
-  .route("/due-candle-visits")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN), dueVisitsController.getDueCandleVisits);
+// router
+//   .route("/due-candle-visits")
+//   .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN), dueVisitsController.getDueCandleVisits);
 
-router
-  .route("/due-installments")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), dueVisitsController.getDueInstallments);
+// router
+//   .route("/due-installments")
+//   .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), dueVisitsController.getDueInstallments);
 
-router
-  .route("/due-summary")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), dueVisitsController.getDueSummary);
+// router
+//   .route("/due-summary")
+//   .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), dueVisitsController.getDueSummary);
 

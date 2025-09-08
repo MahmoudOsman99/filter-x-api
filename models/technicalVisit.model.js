@@ -26,6 +26,7 @@ const TechnicalVisit = sequelize.define(
     filter_id: {
       type: DataTypes.INTEGER,
       comment: "معرف الفلتر",
+      allowNull: false,
       references: {
         model: Filter,
         key: "id",
@@ -67,34 +68,26 @@ const TechnicalVisit = sequelize.define(
       defaultValue: "maintenance",
       comment: "نوع الزيارة",
     },
-    tds_before: {
-      type: DataTypes.DECIMAL(6, 2),
-      comment: "نسبة الأملاح قبل الصيانة",
-    },
-    tds_after: {
-      type: DataTypes.DECIMAL(6, 2),
+    tds: {
+      type: DataTypes.INTEGER,
       comment: "نسبة الأملاح بعد الصيانة",
     },
-    ph_before: {
-      type: DataTypes.DECIMAL(4, 2),
-      comment: "نسبة الحموضة قبل الصيانة",
-    },
-    ph_after: {
-      type: DataTypes.DECIMAL(4, 2),
+    ph: {
+      type: DataTypes.DECIMAL(2, 1),
       comment: "نسبة الحموضة بعد الصيانة",
     },
     total_cost: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "إجمالي التكلفة",
     },
     amount_paid: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "المبلغ المدفوع",
     },
     remaining_amount: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "المبلغ المتبقي",
     },

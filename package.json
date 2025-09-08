@@ -11,7 +11,8 @@
     "migrate:undo": "npx sequelize-cli db:migrate:undo",
     "migrate:undo:all": "npx sequelize-cli db:migrate:undo:all",
     "db:create": "npx sequelize-cli db:create",
-    "db:drop": "npx sequelize-cli db:drop"
+    "db:drop": "npx sequelize-cli db:drop",
+    "reset_all_settings_and_remove_database_and_rerun": "npx sequelize-cli db:drop; \n npx sequelize-cli db:create;\n npx sequelize-cli db:migrate; \n node seeders/seed.js; \n node server.js;"
   },
   "keywords": [],
   "author": "Osman",

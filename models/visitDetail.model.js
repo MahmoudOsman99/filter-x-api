@@ -62,18 +62,24 @@ const VisitDetail = sequelize.define(
       allowNull: false,
       comment: "اسم العنصر",
     },
+    last_changed_date: {
+      type: DataTypes.DATE,
+    },
+    next_replace_date: {
+      type: DataTypes.DATE,
+    },
     quantity: {
       type: DataTypes.INTEGER,
       defaultValue: 1,
       comment: "الكمية",
     },
     unit_price: {
-      type: DataTypes.DECIMAL(8, 2),
+      type: DataTypes.DECIMAL(6, 2),
       allowNull: false,
       comment: "سعر الوحدة",
     },
     total_price: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       allowNull: false,
       comment: "إجمالي السعر",
     },
@@ -86,18 +92,35 @@ const VisitDetail = sequelize.define(
       defaultValue: false,
       comment: "هل تم تغيير الشمعة/القطعة؟",
     },
+    created_at: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
+    updated_at: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+      onUpdate: DataTypes.NOW,
+    },
   },
   {
     tableName: "visit_details",
     timestamps: false,
     indexes: [
       { fields: ["visit_id"] },
-      { fields: ["item_type"] },
+      // { fields: ["candle_type_id"] },
+      // { fields: ["spare_part_id"] },
+      // { fields: ["product_id"] },
+      // { fields: ["item_type"] },
     ],
   }
 );
 
 VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
+VisitDetail.belongsTo(CandleType, { foreignKey: "candle_type_id",});
+VisitDetail.belongsTo(SparePart, { foreignKey: "spare_part_id" });
+VisitDetail.belongsTo(Product, { foreignKey: "product_id" });
+// console.log("TechnicalVisit type:", typeof TechnicalVisit, TechnicalVisit.name, TechnicalVisit.prototype instanceof require("sequelize").Model);
+// كرر هذا لكل نموذج مستورد
 
 module.exports = VisitDetail;
 

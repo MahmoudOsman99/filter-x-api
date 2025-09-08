@@ -32,6 +32,7 @@ const technicianDailySummaryRoutes = require("./routes/technicianDailySummary.ro
 const reportRoutes = require("./routes/report.routes");
 // const dueVisitsRoutes = require("./routes/dueVisits.routes");
 const dueVisitsRoutes = require("./routes/dueVisits.routes");
+const supplierRoutes = require("./routes/supplier.routes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -88,6 +89,7 @@ app.use("/api/v1/customer-requests", customerRequestRoutes);
 app.use("/api/v1/technician-daily-summaries", technicianDailySummaryRoutes);
 app.use("/api/v1/reports", reportRoutes);
 app.use("/api/v1/due-visits", dueVisitsRoutes);
+app.use("/api/v1/suppliers", supplierRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

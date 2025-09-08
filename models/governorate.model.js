@@ -12,7 +12,7 @@ const Governorate = sequelize.define(
     name: {
       type: DataTypes.STRING(100),
       allowNull: false,
-      unique: true,
+      // unique: true,
       comment: "اسم المحافظة",
     },
     code: {

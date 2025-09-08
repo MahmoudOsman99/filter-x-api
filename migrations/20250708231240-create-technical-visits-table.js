@@ -64,16 +64,10 @@ module.exports = {
         ),
         defaultValue: 'maintenance',
       },
-      tds_before: {
+      tds: {
         type: Sequelize.DECIMAL(6, 2),
       },
-      tds_after: {
-        type: Sequelize.DECIMAL(6, 2),
-      },
-      ph_before: {
-        type: Sequelize.DECIMAL(4, 2),
-      },
-      ph_after: {
+      ph: {
         type: Sequelize.DECIMAL(4, 2),
       },
       total_cost: {

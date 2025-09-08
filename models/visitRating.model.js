@@ -91,7 +91,7 @@ const VisitRating = sequelize.define(
     would_recommend: {
       type: DataTypes.BOOLEAN,
       defaultValue: true,
-      comment: "هل يوصي بالفني",
+      comment: "هل يوصي ?",
     },
     rating_date: {
       type: DataTypes.DATE,

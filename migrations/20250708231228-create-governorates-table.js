@@ -12,8 +12,8 @@ module.exports = {
       },
       name: {
         type: Sequelize.STRING(100),
-        allowNull: false,
-        unique: true,
+        // allowNull: false,
+        // unique: true,
       },
       code: {
         type: Sequelize.STRING(10),

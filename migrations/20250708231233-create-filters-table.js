@@ -54,18 +54,12 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      supplier_product_code: {
-        type: Sequelize.STRING(100),
-      },
       serial_number: {
         type: Sequelize.STRING(100),
         unique: true,
       },
       model: {
         type: Sequelize.STRING(100),
-      },
-      manufacturing_date: {
-        type: Sequelize.DATEONLY,
       },
       country_of_origin: {
         type: Sequelize.STRING(100),
@@ -91,6 +85,16 @@ module.exports = {
   async down (queryInterface, Sequelize) {
     await queryInterface.dropTable('filters');
   }
+  // async down (queryInterface, Sequelize) {
+  //   try {
+  //     await queryInterface.removeConstraint("customers", "customers_ibfk_7");
+  //     console.log("Foreign key constraint customers_ibfk_43 removed from customers table.");
+  //   } catch (error) {
+  //     console.warn("Could not remove foreign key constraint customers_ibfk_43. It might not exist or its name is different.", error.message);
+  //   }
+  //   await queryInterface.dropTable("filters");
+  // }
+
 };
 
 

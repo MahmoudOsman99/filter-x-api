@@ -60,10 +60,6 @@ const Filter = sequelize.define(
         key: "id",
       },
     },
-    supplier_product_code: {
-      type: DataTypes.STRING(100),
-      comment: "كود المنتج عند المورد",
-    },
     serial_number: {
       type: DataTypes.STRING(100),
       comment: "الرقم التسلسلي",
@@ -72,10 +68,7 @@ const Filter = sequelize.define(
       type: DataTypes.STRING(100),
       comment: "الموديل",
     },
-    manufacturing_date: {
-      type: DataTypes.DATEONLY,
-      comment: "تاريخ التصنيع",
-    },
+
     country_of_origin: {
       type: DataTypes.STRING(100),
       comment: "بلد المنشأ",

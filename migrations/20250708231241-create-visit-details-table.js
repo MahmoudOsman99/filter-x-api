@@ -17,8 +17,8 @@ module.exports = {
           model: 'technical_visits',
           key: 'id',
         },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
+        // onUpdate: 'CASCADE',
+        // onDelete: 'CASCADE',
       },
       item_type: {
         type: Sequelize.ENUM('candle', 'spare_part', 'service', 'payment'),
@@ -31,6 +31,36 @@ module.exports = {
       item_name: {
         type: Sequelize.STRING(200),
         allowNull: false,
+      },
+      candle_type_id: {
+        type: Sequelize.INTEGER,
+        comment: "معرف نوع الشمعة",
+        references: {
+          model: 'candle_types',
+          key: 'id',
+        },
+      },
+      spare_part_id: {
+        type: Sequelize.INTEGER,
+        comment: "معرف قطعة الغيار",
+        references: {
+          model: 'spare_parts',
+          key: "id",
+        },
+      },
+      product_id: {
+        type: Sequelize.INTEGER,
+        comment: "معرف المنتج",
+        references: {
+          model: 'products',
+          key: "id",
+        },
+      },
+      last_changed_date: {
+        type: Sequelize.DATE,
+      },
+      next_replace_date: {
+        type: Sequelize.DATE,
       },
       quantity: {
         type: Sequelize.INTEGER,

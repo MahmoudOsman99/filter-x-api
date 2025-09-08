@@ -38,6 +38,7 @@ const CandleType = sequelize.define(
       allowNull: false,
       comment: "فترة التغيير بالأشهر",
     },
+   
     is_for_ro_only: {
       type: DataTypes.BOOLEAN,
       defaultValue: false,
@@ -73,10 +74,10 @@ const CandleType = sequelize.define(
         key: "id",
       },
     },
-    supplier_product_code: {
-      type: DataTypes.STRING(100),
-      comment: "كود المنتج عند المورد",
-    },
+    // supplier_product_code: {
+    //   type: DataTypes.STRING(100),
+    //   comment: "كود المنتج عند المورد",
+    // },
     description: {
       type: DataTypes.TEXT,
       comment: "وصف الشمعة",
