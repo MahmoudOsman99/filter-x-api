@@ -6,7 +6,7 @@ const Governorate = require("./governorate.model");
 const Supplier = require("./supplier.model");
 const User = require("./user.model");
 const Technician = require("./technician.model");
-const Customer = require("./customer.model");
+const Client = require("./client.model");
 const Filter = require("./filter.model");
 const CandleType = require("./candleType.model");
 const SparePart = require("./sparePart.model");
@@ -21,14 +21,14 @@ const CommissionSetting = require("./commissionSetting.model");
 const TechnicianCommission = require("./technicianCommission.model");
 const DailyAssignment = require("./dailyAssignment.model");
 const VisitRating = require("./visitRating.model");
-const CustomerRequest = require("./customerRequest.model");
+const ClientRequest = require("./clientRequest.model");
 const TechnicianDailySummary = require("./technicianDailySummary.model");
 
 // Define Associations
 // Governorate associations
 Governorate.hasMany(User, { foreignKey: "governorate_id" });
 Governorate.hasMany(Technician, { foreignKey: "governorate_id" });
-Governorate.hasMany(Customer, { foreignKey: "governorate_id" });
+Governorate.hasMany(Client, { foreignKey: "governorate_id" });
 Governorate.hasMany(Supplier, { foreignKey: "governorate_id" });
 
 // Supplier associations
@@ -42,7 +42,7 @@ User.hasMany(Installment, { foreignKey: "created_by" });
 User.hasMany(TechnicalVisit, { foreignKey: "responsible_employee_id", as: "ResponsibleForVisits" });
 User.hasMany(TechnicalVisit, { foreignKey: "created_by", as: "CreatedVisits" });
 User.hasMany(Invoice, { foreignKey: "created_by" });
-User.hasMany(InstallmentPayment, { foreignKey: "received_by" });
+User.hasMany(InstallmentPayment, { foreignKey: "employee_id" });
 User.hasMany(DailyAssignment, { foreignKey: "created_by" });
 
 // Technician associations
@@ -50,20 +50,20 @@ Technician.hasMany(TechnicalVisit, { foreignKey: "technician_id" });
 Technician.hasMany(TechnicianCommission, { foreignKey: "technician_id" });
 Technician.hasMany(DailyAssignment, { foreignKey: "technician_id" });
 Technician.hasMany(VisitRating, { foreignKey: "technician_id" });
-Technician.hasMany(CustomerRequest, { foreignKey: "assigned_technician_id" });
+Technician.hasMany(ClientRequest, { foreignKey: "assigned_technician_id" });
 Technician.hasMany(TechnicianDailySummary, { foreignKey: "technician_id" });
 
-// Customer associations
-Customer.hasMany(Installment, { foreignKey: "customer_id" });
-Customer.hasMany(TechnicalVisit, { foreignKey: "customer_id" });
-Customer.hasMany(Invoice, { foreignKey: "customer_id" });
-Customer.hasMany(DailyAssignment, { foreignKey: "customer_id" });
-Customer.hasMany(VisitRating, { foreignKey: "customer_id" });
-Customer.hasMany(CustomerRequest, { foreignKey: "customer_id" });
+// Client associations
+Client.hasMany(Installment, { foreignKey: "client_id" });
+Client.hasMany(TechnicalVisit, { foreignKey: "client_id" });
+Client.hasMany(Invoice, { foreignKey: "client_id" });
+Client.hasMany(DailyAssignment, { foreignKey: "client_id" });
+Client.hasMany(VisitRating, { foreignKey: "client_id" });
+Client.hasMany(ClientRequest, { foreignKey: "client_id" });
 
 // Filter associations
 Filter.hasMany(TechnicalVisit, { foreignKey: "filter_id" });
-Customer.belongsTo(Filter, { foreignKey: "filter_id" }); // Customer has one filter
+Client.belongsTo(Filter, { foreignKey: "filter_id" }); // Client has one filter
 
 // Installment associations
 Installment.hasMany(InstallmentPayment, { foreignKey: "installment_id" });
@@ -75,7 +75,7 @@ TechnicalVisit.hasMany(Invoice, { foreignKey: "visit_id" });
 TechnicalVisit.hasMany(TechnicianCommission, { foreignKey: "visit_id" });
 TechnicalVisit.hasMany(DailyAssignment, { foreignKey: "visit_id" });
 TechnicalVisit.hasOne(VisitRating, { foreignKey: "visit_id" });
-TechnicalVisit.hasMany(CustomerRequest, { foreignKey: "visit_id" });
+TechnicalVisit.hasMany(ClientRequest, { foreignKey: "visit_id" });
 
 // // VisitDetail associations
 // VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id", as: "TechnicalVisit" });
@@ -125,7 +125,7 @@ module.exports = {
   Supplier,
   User,
   Technician,
-  Customer,
+Client,
   Filter,
   CandleType,
   SparePart,
@@ -140,7 +140,7 @@ module.exports = {
   TechnicianCommission,
   DailyAssignment,
   VisitRating,
-  CustomerRequest,
+ClientRequest,
   TechnicianDailySummary,
 };
 

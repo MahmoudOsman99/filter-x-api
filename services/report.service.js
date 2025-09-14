@@ -1,24 +1,24 @@
 
-const { Customer, TechnicalVisit, Installment, Product, Technician, TechnicianDailySummary, sequelize } = require("../models");
+const { Client, TechnicalVisit, Installment, Product, Technician, TechnicianDailySummary, sequelize } = require("../models");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 const { Op } = require("sequelize");
 
-exports.generateCustomerReport = catchAsync(async () => {
-  const customers = await Customer.findAll({
+exports.generateClientReport = catchAsync(async () => {
+  const clients = await Client.findAll({
     include: [{ model: TechnicalVisit }, { model: Installment }],
   });
 
   // Basic aggregation for demonstration
-  const reportData = customers.map((customer) => ({
-    id: customer.id,
-    full_name: customer.full_name,
-    phone: customer.phone,
-    address: customer.address,
-    total_visits: customer.TechnicalVisits ? customer.TechnicalVisits.length : 0,
-    total_installments: customer.Installments ? customer.Installments.length : 0,
-    total_paid_installments: customer.Installments ? customer.Installments.filter(inst => inst.status === 'completed').length : 0,
-    total_remaining_installment_amount: customer.Installments ? customer.Installments.reduce((acc, inst) => acc + parseFloat(inst.remaining_amount), 0) : 0,
+  const reportData = clients.map((client) => ({
+    id: client.id,
+    full_name: client.full_name,
+    phone: client.phone,
+    address: client.address,
+    total_visits: client.TechnicalVisits ? client.TechnicalVisits.length : 0,
+    total_installments: client.Installments ? client.Installments.length : 0,
+    total_paid_installments: client.Installments ? client.Installments.filter(inst => inst.status === 'completed').length : 0,
+    total_remaining_installment_amount: client.Installments ? client.Installments.reduce((acc, inst) => acc + parseFloat(inst.remaining_amount), 0) : 0,
   }));
 
   return reportData;
@@ -49,12 +49,12 @@ exports.generateTechnicianPerformanceReport = catchAsync(async (startDate, endDa
 
 exports.generateInstallmentReport = catchAsync(async () => {
   const installments = await Installment.findAll({
-    include: [{ model: Customer }, { model: Product }],
+    include: [{ model: Client }, { model: Product }],
   });
 
   const reportData = installments.map((installment) => ({
     id: installment.id,
-    customer_name: installment.Customer ? installment.Customer.full_name : 'N/A',
+    client_name: installment.Client ? installment.Client.full_name : 'N/A',
     product_name: installment.Product ? installment.Product.name : 'N/A',
     total_amount: parseFloat(installment.total_amount),
     paid_amount: parseFloat(installment.paid_amount),

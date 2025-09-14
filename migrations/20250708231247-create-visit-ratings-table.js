@@ -20,11 +20,11 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      customer_id: {
+      client_id: {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-          model: 'customers',
+          model: 'clients',
           key: 'id',
         },
         onUpdate: 'CASCADE',
@@ -56,7 +56,7 @@ module.exports = {
       communication_rating: {
         type: Sequelize.TINYINT,
       },
-      customer_comments: {
+      client_comments: {
         type: Sequelize.TEXT,
       },
       would_recommend: {

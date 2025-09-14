@@ -2,8 +2,8 @@ const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 const reportService = require("../services/report.service");
 
-exports.generateCustomerReport = catchAsync(async (req, res, next) => {
-  const report = await reportService.generateCustomerReport();
+exports.generateClientReport = catchAsync(async (req, res, next) => {
+  const report = await reportService.generateClientReport();
   res.status(200).json({
     status: "success",
     data: {

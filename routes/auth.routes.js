@@ -2,6 +2,7 @@
 const express = require("express");
 const authController = require("../controllers/auth.controller");
 const { validate, schemas } = require("../middleware/validation");
+// const { restrictTo } = require("../middleware/permission");
 
 const router = express.Router();
 

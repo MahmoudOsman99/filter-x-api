@@ -10,7 +10,7 @@ const router = express.Router();
 router.use(authController.protect);
 router.use(restrictTo(roles.ADMIN, roles.MANAGER)); // Only Admins and Managers can access reports
 
-router.get("/customer-report", reportController.generateCustomerReport);
+router.get("/customer-report", reportController.generateClientReport);
 router.get("/technician-performance-report", reportController.generateTechnicianPerformanceReport);
 router.get("/installment-report", reportController.generateInstallmentReport);
 router.get("/stock-report", reportController.generateStockReport);

@@ -1,7 +1,7 @@
 
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
-const Customer = require("./customer.model");
+const Client = require("./client.model");
 const Product = require("./product.model");
 const User = require("./user.model");
 
@@ -13,12 +13,12 @@ const Installment = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-    customer_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       comment: "معرف العميل",
       references: {
-        model: Customer,
+        model: Client,
         key: "id",
       },
     },
@@ -100,11 +100,6 @@ const Installment = sequelize.define(
       defaultValue: false,
       comment: "هل القسط مؤمن عليه",
     },
-    insurance_amount: {
-      type: DataTypes.DECIMAL(8, 2),
-      defaultValue: 0,
-      comment: "مبلغ التأمين",
-    },
     notes: {
       type: DataTypes.TEXT,
       comment: "ملاحظات",
@@ -131,7 +126,7 @@ const Installment = sequelize.define(
     tableName: "installments",
     timestamps: false,
     indexes: [
-      { fields: ["customer_id"] },
+      { fields: ["client_id"] },
       { fields: ["status"] },
       { fields: ["is_insured"] },
       { fields: ["start_date"] },
@@ -140,7 +135,7 @@ const Installment = sequelize.define(
   }
 );
 
-Installment.belongsTo(Customer, { foreignKey: "customer_id" });
+Installment.belongsTo(Client, { foreignKey: "client_id" });
 Installment.belongsTo(Product, { foreignKey: "product_id" });
 Installment.belongsTo(User, { foreignKey: "created_by" });
 

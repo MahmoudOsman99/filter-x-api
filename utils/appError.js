@@ -1,4 +1,3 @@
-
 class AppError extends Error {
   constructor(message, statusCode, validationErrors = null) {
     super(message);

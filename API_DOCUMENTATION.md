@@ -14,7 +14,7 @@
 الحصول على قائمة بالعملاء الذين لديهم شمعات مستحقة للتغيير.
 
 **المعاملات (Query Parameters):**
-- `customer_id` (اختياري): معرف العميل للتصفية
+- `Client_id` (اختياري): معرف العميل للتصفية
 - `days_ahead` (اختياري): عدد الأيام المستقبلية للبحث (افتراضي: 0)
 - `governorate_id` (اختياري): معرف المحافظة للتصفية
 
@@ -31,10 +31,10 @@ Authorization: Bearer YOUR_TOKEN
   "data": {
     "due_visits": [
       {
-        "customer_id": 1,
-        "customer_name": "أحمد محمد",
-        "customer_phone": "07901234567",
-        "customer_address": "شارع الحبيبية",
+        "Client_id": 1,
+        "Client_name": "أحمد محمد",
+        "Client_phone": "07901234567",
+        "Client_address": "شارع الحبيبية",
         "governorate": "بغداد",
         "due_candles": [
           {
@@ -51,7 +51,7 @@ Authorization: Bearer YOUR_TOKEN
         "priority": "medium"
       }
     ],
-    "total_customers": 1,
+    "total_Clients": 1,
     "summary": {
       "overdue": 0,
       "due_today": 1,
@@ -67,13 +67,13 @@ Authorization: Bearer YOUR_TOKEN
 الحصول على قائمة بالعملاء الذين لديهم أقساط مستحقة للدفع.
 
 **المعاملات (Query Parameters):**
-- `customer_id` (اختياري): معرف العميل للتصفية
+- `Client_id` (اختياري): معرف العميل للتصفية
 - `days_ahead` (اختياري): عدد الأيام المستقبلية للبحث (افتراضي: 0)
 - `governorate_id` (اختياري): معرف المحافظة للتصفية
 
 **مثال على الطلب:**
 ```
-GET /api/v1/due-visits/due-installments?customer_id=1
+GET /api/v1/due-visits/due-installments?Client_id=1
 Authorization: Bearer YOUR_TOKEN
 ```
 
@@ -84,10 +84,10 @@ Authorization: Bearer YOUR_TOKEN
   "data": {
     "due_installments": [
       {
-        "customer_id": 1,
-        "customer_name": "أحمد محمد",
-        "customer_phone": "07901234567",
-        "customer_address": "شارع الحبيبية",
+        "Client_id": 1,
+        "Client_name": "أحمد محمد",
+        "Client_phone": "07901234567",
+        "Client_address": "شارع الحبيبية",
         "governorate": "بغداد",
         "installment_id": 1,
         "total_amount": 500000,
@@ -100,7 +100,7 @@ Authorization: Bearer YOUR_TOKEN
         "priority": "low"
       }
     ],
-    "total_customers": 1,
+    "total_Clients": 1,
     "total_overdue_amount": 0,
     "summary": {
       "overdue": 0,
@@ -133,7 +133,7 @@ Authorization: Bearer YOUR_TOKEN
       "total_due_visits": 5,
       "total_due_installments": 3,
       "total_overdue_amount": 150000,
-      "high_priority_customers": 2
+      "high_priority_Clients": 2
     }
   }
 }
@@ -149,7 +149,7 @@ Authorization: Bearer YOUR_TOKEN
 **البيانات المطلوبة:**
 ```json
 {
-  "customer_id": 1,
+  "Client_id": 1,
   "candle_type_id": 1
 }
 ```
@@ -161,7 +161,7 @@ Authorization: Bearer YOUR_TOKEN
   "data": {
     "visit": {
       "id": 123,
-      "customer_id": 1,
+      "Client_id": 1,
       "visit_date": "2024-07-20T10:00:00.000Z",
       "status": "scheduled",
       "visit_type": "maintenance",
@@ -192,7 +192,7 @@ Authorization: Bearer YOUR_TOKEN
   "data": {
     "reminder": {
       "installment_id": 1,
-      "customer_id": 1,
+      "Client_id": 1,
       "reminder_date": "2024-07-20T10:00:00.000Z",
       "type": "payment_due",
       "message": "تذكير: لديك قسط مستحق بقيمة 50000 دينار",
@@ -243,7 +243,7 @@ curl -X GET "http://localhost:3000/api/v1/due-visits/due-installments?governorat
 curl -X POST "http://localhost:3000/api/v1/due-visits/automatic-candle-visit" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"customer_id": 1, "candle_type_id": 1}'
+  -d '{"Client_id": 1, "candle_type_id": 1}'
 ```
 
 ## ملاحظات مهمة

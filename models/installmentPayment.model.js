@@ -2,6 +2,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 const Installment = require("./installment.model");
+const Technician = require("./technician.model");
 const User = require("./user.model");
 
 const InstallmentPayment = sequelize.define(
@@ -44,9 +45,17 @@ const InstallmentPayment = sequelize.define(
       type: DataTypes.TEXT,
       comment: "ملاحظات",
     },
-    received_by: {
+    collector_id: {
       type: DataTypes.INTEGER,
-      comment: "مستلم الدفعة",
+      comment: "Collected technician or the collecter",
+      references: {
+        model: Technician,
+        key: "id",
+      },
+    },
+    user_id: {
+      type: DataTypes.INTEGER,
+      comment: "Responsible Employee",
       references: {
         model: User,
         key: "id",
@@ -68,7 +77,8 @@ const InstallmentPayment = sequelize.define(
 );
 
 InstallmentPayment.belongsTo(Installment, { foreignKey: "installment_id" });
-InstallmentPayment.belongsTo(User, { foreignKey: "received_by" });
+InstallmentPayment.belongsTo(Technician, { foreignKey: "collector_id" });
+InstallmentPayment.belongsTo(User, { foreignKey: "user_id" });
 
 module.exports = InstallmentPayment;
 

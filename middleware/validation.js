@@ -41,12 +41,12 @@ const createUserSchema = Joi.object({
   password: Joi.string().min(6).required(),
   full_name: Joi.string().min(2).max(200).required(),
   phone: Joi.string().pattern(/^[0-9+\-\s()]+$/).min(10).max(20),
-  role: Joi.string().valid('admin', 'manager', 'employee', 'technician', 'customer').required(),
+  role: Joi.string().valid('admin', 'manager', 'employee', 'technician', 'client').required(),
   governorate_id: Joi.number().integer().positive(),
 });
 
 // مخطط إنشاء عميل
-const createCustomerSchema = Joi.object({
+const createClientSchema = Joi.object({
   name: Joi.string().min(2).max(200).required(),
   phone: Joi.string().pattern(/^[0-9+\-\s()]+$/).min(10).max(20).required(),
   phone2: Joi.string().pattern(/^[0-9+\-\s()]+$/).min(10).max(20).allow('', null),
@@ -57,10 +57,10 @@ const createCustomerSchema = Joi.object({
   is_internal: Joi.boolean().default(false),
   user_id: Joi.number().integer().positive().allow(null),
   notes: Joi.string().max(1000),
-  customer_secret_code: Joi.string().max(10),
+  client_secret_code: Joi.string().max(10),
   is_active_for_visits: Joi.boolean().default(true),
   registration_date: Joi.date(),
-  customer_type: Joi.string().valid('individual', 'company').default('individual'),
+  client_type: Joi.string().valid('individual', 'company').default('individual'),
 });
 
 // مخطط إنشاء فني
@@ -97,7 +97,7 @@ const createProductSchema = Joi.object({
 
 // مخطط إنشاء زيارة فنية
 const createTechnicalVisitSchema = Joi.object({
-  customer_id: Joi.number().integer().positive().required(),
+  client_id: Joi.number().integer().positive().required(),
   technician_id: Joi.number().integer().positive().required(),
   visit_date: Joi.date().required(),
   visit_type: Joi.string().valid('installation', 'maintenance', 'repair', 'inspection').required(),
@@ -105,12 +105,12 @@ const createTechnicalVisitSchema = Joi.object({
   priority: Joi.string().valid('low', 'medium', 'high', 'urgent').default('medium'),
   estimated_duration: Joi.number().integer().min(15).max(480), // 15 دقيقة إلى 8 ساعات
   notes: Joi.string().max(1000),
-  customer_complaint: Joi.string().max(1000),
+  client_complaint: Joi.string().max(1000),
 });
 
 // مخطط إنشاء فاتورة
 const createInvoiceSchema = Joi.object({
-  customer_id: Joi.number().integer().positive().required(),
+  client_id: Joi.number().integer().positive().required(),
   invoice_date: Joi.date().default(new Date()),
   due_date: Joi.date(),
   status: Joi.string().valid('draft', 'sent', 'paid', 'overdue', 'cancelled').default('draft'),
@@ -127,7 +127,7 @@ module.exports = {
   schemas: {
     login: loginSchema,
     createUser: createUserSchema,
-    createCustomer: createCustomerSchema,
+    createClient: createClientSchema,
     createTechnician: createTechnicianSchema,
     createProduct: createProductSchema,
     createTechnicalVisit: createTechnicalVisitSchema,

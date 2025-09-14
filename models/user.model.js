@@ -37,7 +37,7 @@ const User = sequelize.define(
       comment: "رقم الهاتف",
     },
     role: {
-      type: DataTypes.ENUM("admin", "manager", "employee", "technician", "customer"),
+      type: DataTypes.ENUM("admin", "manager", "employee", "technician", "client"),
       allowNull: false,
       comment: "الدور",
     },

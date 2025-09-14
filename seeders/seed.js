@@ -1,5 +1,28 @@
 require("dotenv").config();
-const { sequelize, User, Governorate, CommissionSetting, Technician, Customer, Filter, CandleType, SparePart, Product, Installment, InstallmentPayment, TechnicalVisit, VisitDetail, Invoice, InvoiceItem, TechnicianCommission, DailyAssignment, VisitRating, CustomerRequest, TechnicianDailySummary, Supplier } = require("../models");
+const {
+  sequelize,
+  User,
+  Governorate,
+  CommissionSetting,
+  Technician,
+  Client,
+  Filter,
+  CandleType,
+  SparePart,
+  Product,
+  Installment,
+  InstallmentPayment,
+  TechnicalVisit,
+  VisitDetail,
+  Invoice,
+  InvoiceItem,
+  TechnicianCommission,
+  DailyAssignment,
+  VisitRating,
+  ClientRequest,
+  TechnicianDailySummary,
+  Supplier,
+} = require("../models");
 const bcrypt = require("bcryptjs");
 const { roles } = require("../config/roles");
 const { date } = require("joi");
@@ -45,9 +68,24 @@ const seedDatabase = async () => {
 
     // Create Commission Settings
     await CommissionSetting.bulkCreate([
-      { setting_key: "candle_change_commission", setting_value: 50, description: "Commission for each candle change", category: "technical" },
-      { setting_key: "installation_bonus", setting_value: 100, description: "Bonus for new filter installations", category: "technical" },
-      { setting_key: "visit_completion_bonus", setting_value: 20, description: "Bonus for completing a technical visit", category: "technical" },
+      {
+        setting_key: "candle_change_commission",
+        setting_value: 50,
+        description: "Commission for each candle change",
+        category: "technical",
+      },
+      {
+        setting_key: "installation_bonus",
+        setting_value: 100,
+        description: "Bonus for new filter installations",
+        category: "technical",
+      },
+      {
+        setting_key: "visit_completion_bonus",
+        setting_value: 20,
+        description: "Bonus for completing a technical visit",
+        category: "technical",
+      },
     ]);
     console.log("Commission settings created.");
 
@@ -64,59 +102,61 @@ const seedDatabase = async () => {
     const technician = await Technician.create({
       user_id: technicianUser.id,
       name: technicianUser.full_name, // Populate name from user's full_name
-      phone: technicianUser.phone,   // Populate phone from user's phone
+      phone: technicianUser.phone, // Populate phone from user's phone
       governorate_id: governorates[0].id,
       hire_date: new Date(),
       is_active: true,
     });
     console.log("Technician created.");
 
-    // Create a Customer (linked to a User)
-    const customerUser = await User.create({
-      full_name: "first Customer",
-      username: "customerA",
-      email: "customerA@example.com",
-      password_hash: await bcrypt.hash("customer123", 10), // Corrected field name
+    // Create a Client (linked to a User)
+    const clientUser = await User.create({
+      full_name: "first client",
+      username: "clientA",
+      email: "clientA@example.com",
+      password_hash: await bcrypt.hash("client123", 10), // Corrected field name
       phone: "0111234567",
-      role: roles.CUSTOMER,
+      role: roles.CLIENT,
       is_active: true,
     });
-    const customerUser2 = await User.create({
-      full_name: "Second Customer",
-      username: "customerB",
-      email: "customerB@example.com",
-      password_hash: await bcrypt.hash("customer123", 10), // Corrected field name
+    const clientUser2 = await User.create({
+      full_name: "Second client",
+      username: "clientB",
+      email: "clientB@example.com",
+      password_hash: await bcrypt.hash("client123", 10), // Corrected field name
       phone: "0111234567",
-      role: roles.CUSTOMER,
+      role: roles.CLIENT,
       is_active: true,
     });
-    const customer = await Customer.create({
-      user_id: customerUser.id,
-      name: customerUser.full_name, // Corrected: Use customerUser.full_name for the 'name' field
+    const client = await Client.create({
+      user_id: clientUser.id,
+      name: clientUser.full_name, // Corrected: Use clientUser.full_name for the 'name' field
       cardNumber: 1,
       phone: "01552359042",
       address: "Suez",
       governorate_id: governorates[0].id,
       registration_date: new Date(),
     });
-    const customer2 = await Customer.create({
-      user_id: customerUser2.id,
-      name: customerUser2.full_name, // Corrected: Use customerUser.full_name for the 'name' field
+    const client2 = await Client.create({
+      user_id: clientUser2.id,
+      name: clientUser2.full_name, // Corrected: Use clientUser.full_name for the 'name' field
       cardNumber: 2,
       phone: "01000249042",
       address: "123 Main St, Cairo",
       governorate_id: governorates[1].id,
       registration_date: new Date(),
     });
-    console.log("Customer created.");
+    console.log("Client created.");
 
-    // Create a Filter for the customer
+    // Create a Filter for the client
     const filter = await Filter.create({
-      customer_id: customer.id,
+      client_id: client.id,
       serial_number: "FX-001",
       installation_date: new Date("2023-01-01"),
       last_maintenance_date: new Date(),
-      next_maintenance_date: new Date(new Date().setMonth(new Date().getMonth() + 3)),
+      next_maintenance_date: new Date(
+        new Date().setMonth(new Date().getMonth() + 3)
+      ),
       filter_type: "5-stage non-RO",
       status: "active",
       name: "Filter-X 5 Stage",
@@ -130,13 +170,15 @@ const seedDatabase = async () => {
       manufacturing_date: new Date("2023-01-01"),
       country_of_origin: "China",
     });
-    // Create a Filter for the customer
+    // Create a Filter for the client
     const filter2 = await Filter.create({
-      customer_id: customer2.id,
+      client_id: client2.id,
       serial_number: "FX-002",
       installation_date: new Date(),
       last_maintenance_date: new Date(),
-      next_maintenance_date: new Date(new Date().setMonth(new Date().getMonth() + 6)),
+      next_maintenance_date: new Date(
+        new Date().setMonth(new Date().getMonth() + 6)
+      ),
       filter_type: "7-stage RO",
       status: "active",
       name: "Filter-X 7 Stage",
@@ -152,23 +194,79 @@ const seedDatabase = async () => {
     console.log("2 Filter created.");
 
     // Create some Candle Types
-    const candleType1 = await CandleType.create({ name: "PP Sediment Filter", description: "Removes sand, silt, dirt, and rust particles.", position: 1, origin_country: "taiwan", replacement_months: 3, is_for_ro_only: false, purchase_price: 10, selling_price: 20, supplier_id: supplier.id });
-    const candleType2 = await CandleType.create({ name: "GAC Carbon Filter", description: "Removes chlorine, taste, and odor.", position: 2, origin_country: "taiwan", replacement_months: 6, is_for_ro_only: false, purchase_price: 85, selling_price: 180, supplier_id: supplier.id });
+    const candleType1 = await CandleType.create({
+      name: "PP Sediment Filter",
+      description: "Removes sand, silt, dirt, and rust particles.",
+      position: 1,
+      origin_country: "taiwan",
+      replacement_months: 3,
+      is_for_ro_only: false,
+      purchase_price: 10,
+      selling_price: 20,
+      supplier_id: supplier.id,
+    });
+    const candleType2 = await CandleType.create({
+      name: "GAC Carbon Filter",
+      description: "Removes chlorine, taste, and odor.",
+      position: 2,
+      origin_country: "taiwan",
+      replacement_months: 6,
+      is_for_ro_only: false,
+      purchase_price: 85,
+      selling_price: 180,
+      supplier_id: supplier.id,
+    });
     console.log("Candle Types created.");
 
     // Create some Spare Parts
-    const sparePart1 = await SparePart.create({ name: "RO Membrane", description: "Reverse Osmosis Membrane", purchase_price: 150, selling_price: 250, current_stock: 50, supplier_id: supplier.id, category: "other" });
-    const sparePart2 = await SparePart.create({ name: "Faucet", description: "Water Dispensing Faucet", purchase_price: 75, selling_price: 120, current_stock: 100, supplier_id: supplier.id, category: "other" });
+    const sparePart1 = await SparePart.create({
+      name: "RO Membrane",
+      description: "Reverse Osmosis Membrane",
+      purchase_price: 150,
+      selling_price: 250,
+      current_stock: 50,
+      supplier_id: supplier.id,
+      category: "other",
+    });
+    const sparePart2 = await SparePart.create({
+      name: "Faucet",
+      description: "Water Dispensing Faucet",
+      purchase_price: 75,
+      selling_price: 120,
+      current_stock: 100,
+      supplier_id: supplier.id,
+      category: "other",
+    });
     console.log("Spare Parts created.");
 
     // Create some Products
-    const product1 = await Product.create({ name: "Filter-X Home RO System", description: "Advanced 7-stage RO system", category: "filter", selling_price: 2500, purchase_price: 1800, current_stock: 20, minimum_stock: 5, supplier_id: supplier.id, sku: "FX-RO-7S" });
-    const product2 = await Product.create({ name: "Water Cooler", description: "Hot and Cold Water Cooler", category: "accessory", selling_price: 1200, purchase_price: 900, current_stock: 15, minimum_stock: 3, supplier_id: supplier.id, sku: "WC-HC-001" });
+    const product1 = await Product.create({
+      name: "Filter-X Home RO System",
+      description: "Advanced 7-stage RO system",
+      category: "filter",
+      selling_price: 2500,
+      purchase_price: 1800,
+      current_stock: 20,
+      minimum_stock: 5,
+      supplier_id: supplier.id,
+      sku: "FX-RO-7S",
+    });
+    const product2 = await Product.create({
+      name: "Water Cooler",
+      description: "Hot and Cold Water Cooler",
+      category: "accessory",
+      selling_price: 1200,
+      purchase_price: 900,
+      current_stock: 15,
+      minimum_stock: 3,
+      supplier_id: supplier.id,
+      sku: "WC-HC-001",
+    });
     console.log("Products created.");
 
     // Create a Technical Visit
     const technicalVisit = await TechnicalVisit.create({
-      customer_id: customer.id,
+      client_id: client.id,
       technician_id: technician.id,
       filter_id: filter.id,
       visit_date: new Date(),
@@ -180,7 +278,7 @@ const seedDatabase = async () => {
     });
     // Create a Technical Visit
     const technicalVisit2 = await TechnicalVisit.create({
-      customer_id: customer2.id,
+      client_id: client2.id,
       technician_id: technician.id,
       filter_id: filter2.id,
       visit_date: new Date(),
@@ -194,17 +292,129 @@ const seedDatabase = async () => {
 
     // Create Visit Details for the Technical Visit
     await VisitDetail.bulkCreate([
-      { visit_id: technicalVisit.id, item_type: "candle", item_id: candleType1.id, candle_type_id: candleType1.id, quantity: 1, unit_price: 20, total_price: 20, item_name: candleType1.name,last_changed_date: new Date(new Date().setMonth(new Date().getMonth() - 6)), next_replace_date: new Date(new Date().setMonth(new Date().getMonth() + 1)), created_at: new Date(), },
-      { visit_id: technicalVisit.id, item_type: "candle", item_id: candleType1.id, candle_type_id: candleType2.id, quantity: 2, unit_price: 180, total_price: 360, item_name: candleType2.name,last_changed_date: new Date(new Date().setMonth(new Date().getMonth() - 13)), next_replace_date: new Date(new Date().setMonth(new Date().getMonth() - 4)), created_at: new Date(), },
-      { visit_id: technicalVisit.id, item_type: "spare_part", item_id: sparePart1.id,spare_part_id:  sparePart1.id, quantity: 1, unit_price: 250, total_price: 250, item_name: sparePart1.name,last_changed_date: new Date(new Date().setMonth(new Date().getMonth() - 12)), next_replace_date: new Date(new Date().setMonth(new Date().getMonth() - 2)),created_at: new Date(), },
-      { visit_id: technicalVisit2.id, item_type: "candle", item_id: candleType2.id, candle_type_id: candleType2.id, quantity: 1, unit_price: 220, total_price: 220, item_name: candleType2.name, last_changed_date: new Date(new Date().setMonth(new Date().getMonth() - 9)), next_replace_date: new Date(new Date().setMonth(new Date().getMonth() -1)), created_at: new Date(), },
-      { visit_id: technicalVisit2.id, item_type: "spare_part", item_id: sparePart2.id,spare_part_id:  sparePart2.id, quantity: 1, unit_price: 250, total_price: 250, item_name: sparePart1.name,last_changed_date: new Date(new Date().setMonth(new Date().getMonth() - 4)), next_replace_date: new Date(new Date().setMonth(new Date().getMonth()) + 3),created_at: new Date(), },
+      {
+        visit_id: technicalVisit.id,
+        item_type: "candle",
+        item_id: candleType1.id,
+        candle_type_id: candleType1.id,
+        quantity: 1,
+        unit_price: 20,
+        total_price: 20,
+        item_name: candleType1.name,
+        last_changed_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 6)
+        ),
+        next_replace_date: new Date(
+          new Date().setMonth(new Date().getMonth() + 1)
+        ),
+        created_at: new Date(),
+      },
+      {
+        visit_id: technicalVisit.id,
+        item_type: "candle",
+        item_id: candleType1.id,
+        candle_type_id: candleType2.id,
+        quantity: 2,
+        unit_price: 180,
+        total_price: 360,
+        item_name: candleType2.name,
+        last_changed_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 13)
+        ),
+        next_replace_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 4)
+        ),
+        created_at: new Date(),
+      },
+      {
+        visit_id: technicalVisit.id,
+        item_type: "spare_part",
+        item_id: sparePart1.id,
+        spare_part_id: sparePart1.id,
+        quantity: 1,
+        unit_price: 250,
+        total_price: 250,
+        item_name: sparePart1.name,
+        last_changed_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 12)
+        ),
+        next_replace_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 2)
+        ),
+        created_at: new Date(),
+      },
+      {
+        visit_id: technicalVisit2.id,
+        item_type: "candle",
+        item_id: candleType2.id,
+        candle_type_id: candleType2.id,
+        quantity: 1,
+        unit_price: 220,
+        total_price: 220,
+        item_name: candleType2.name,
+        last_changed_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 9)
+        ),
+        next_replace_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 1)
+        ),
+        created_at: new Date(),
+      },
+      {
+        visit_id: technicalVisit2.id,
+        item_type: "spare_part",
+        item_id: sparePart2.id,
+        spare_part_id: sparePart2.id,
+        quantity: 1,
+        unit_price: 250,
+        total_price: 250,
+        item_name: sparePart1.name,
+        last_changed_date: new Date(
+          new Date().setMonth(new Date().getMonth() - 4)
+        ),
+        next_replace_date: new Date(
+          new Date().setMonth(new Date().getMonth()) + 3
+        ),
+        created_at: new Date(),
+      },
     ]);
+    const visit_details1 = await VisitDetail.create({
+      visit_id: technicalVisit2.id,
+      item_type: "candle",
+      item_id: candleType2.id,
+      candle_type_id: candleType2.id,
+      quantity: 1,
+      unit_price: 50,
+      total_price: 50,
+      item_name: candleType2.name,
+      last_changed_date: new Date(
+        new Date().setMonth(new Date().getMonth() - 5)
+      ),
+      next_replace_date: new Date(
+        new Date().setMonth(new Date().getMonth() - 2)
+      ),
+      created_at: new Date(),
+    });
     console.log("Visit Details created.");
+
+     // Create Technician Commission
+     await TechnicianCommission.create({
+      technician_id: technician.id,
+      visit_details_id: visit_details1.id,
+      commission_type: "visit_bonus",
+      commission_amount: 15,
+      commission_date: new Date(
+        new Date().setMonth(new Date().getMonth() - 5)
+      ),
+      description: "Bonus for completing maintenance visit",
+      created_by: adminUser.id,
+    });
+    console.log("Technician Commission created.");
+
 
     // Create an Installment
     const installment = await Installment.create({
-      customer_id: customer.id,
+      client_id: client.id,
       product_id: product1.id,
       total_amount: 2500,
       down_payment: 500,
@@ -226,13 +436,14 @@ const seedDatabase = async () => {
       payment_date: new Date(),
       payment_method: "cash",
       reference_number: "PAY-001",
-      received_by: adminUser.id,
+      user_id: adminUser.id,
+      collector_id: technician.id,
     });
     console.log("Installment Payment created.");
 
     // Create an Invoice
     const invoice = await Invoice.create({
-      customer_id: customer.id,
+      client_id: client.id,
       invoice_number: "INV-001",
       invoice_date: new Date(),
       subtotal: 270,
@@ -245,31 +456,36 @@ const seedDatabase = async () => {
 
     // Create Invoice Items
     await InvoiceItem.bulkCreate([
-      { invoice_id: invoice.id, item_type: "candle", item_id: candleType1.id, quantity: 1, unit_price: 20, total_price: 20, item_name: candleType1.name },
-      { invoice_id: invoice.id, item_type: "spare_part", item_id: sparePart2.id, quantity: 1, unit_price: 250, total_price: 250, item_name: sparePart2.name },
+      {
+        invoice_id: invoice.id,
+        item_type: "candle",
+        item_id: candleType1.id,
+        quantity: 1,
+        unit_price: 20,
+        total_price: 20,
+        item_name: candleType1.name,
+      },
+      {
+        invoice_id: invoice.id,
+        item_type: "spare_part",
+        item_id: sparePart2.id,
+        quantity: 1,
+        unit_price: 250,
+        total_price: 250,
+        item_name: sparePart2.name,
+      },
     ]);
     console.log("Invoice Items created.");
 
-    // Create Technician Commission
-    await TechnicianCommission.create({
-      technician_id: technician.id,
-      visit_id: technicalVisit.id,
-      commission_type: "visit_bonus",
-      commission_amount: 20,
-      commission_date: new Date(),
-      description: "Bonus for completing maintenance visit",
-      created_by: adminUser.id,
-    });
-    console.log("Technician Commission created.");
-
+   
     // Create Daily Assignment
     await DailyAssignment.create({
       technician_id: technician.id,
       assignment_date: new Date(),
       assignment_type: "technical_visit",
-      customer_id: customer.id,
+      client_id: client.id,
       priority: "high",
-      notes: "Scheduled maintenance for Customer A",
+      notes: "Scheduled maintenance for client A",
       status: "completed",
       collected_amount: 300,
       commission_amount: 20,
@@ -280,22 +496,22 @@ const seedDatabase = async () => {
     // Create Visit Rating
     await VisitRating.create({
       visit_id: technicalVisit.id,
-      customer_id: customer.id,
+      client_id: client.id,
       technician_id: technician.id,
       overall_rating: 5,
       punctuality_rating: 5,
       professionalism_rating: 5,
       work_quality_rating: 5,
       communication_rating: 5,
-      customer_comments: "Excellent service!",
+      client_comments: "Excellent service!",
       would_recommend: true,
       is_anonymous: false,
     });
     console.log("Visit Rating created.");
 
-    // Create Customer Request
-    await CustomerRequest.create({
-      customer_id: customer.id,
+    // Create client Request
+    await ClientRequest.create({
+      client_id: client.id,
       request_type: "maintenance",
       subject: "Filter not working",
       description: "My filter stopped working suddenly.",
@@ -304,9 +520,9 @@ const seedDatabase = async () => {
       preferred_time_to: "12:00",
       is_emergency: true,
       status: "pending",
-      customer_phone: customer.phone,
+      client_phone: client.phone,
     });
-    console.log("Customer Request created.");
+    console.log("client Request created.");
 
     // Create Technician Daily Summary
     await TechnicianDailySummary.create({
@@ -333,5 +549,3 @@ const seedDatabase = async () => {
 };
 
 seedDatabase();
-
-

@@ -6,7 +6,7 @@ const { sequelize } = require("../models");
 const {
   TechnicalVisit,
   VisitDetail,
-  Customer,
+  Client,
   CandleType,
   Installment,
   InstallmentPayment,

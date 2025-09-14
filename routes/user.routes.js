@@ -17,14 +17,14 @@ router.use(restrictTo(roles.ADMIN));
 
 router
   .route("/")
-  .get(userController.getAllUsers)
-  .post(userController.createUser);
+  .get(restrictTo(roles.ADMIN),userController.getAllUsers)
+  .post(restrictTo(roles.ADMIN), userController.createUser);
 
 router
   .route("/:id")
-  .get(userController.getUser)
-  .patch(userController.updateUser)
-  .delete(userController.deleteUser);
+  .get( userController.getUser)
+  .patch(restrictTo(roles.ADMIN), userController.updateUser)
+  .delete(restrictTo(roles.ADMIN), userController.deleteUser);
 
 module.exports = router;
 

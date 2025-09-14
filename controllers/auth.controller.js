@@ -77,7 +77,7 @@ exports.login = catchAsync(async (req, res, next) => {
     const { email, username, password } = req.body;
 
     if ((!email && !username) || !password) {
-      return next(new AppError("Please provide email/username and password!", 400));
+      return next(new AppError("Please provide email or username and password!", 400));
     }
 
     // Find user by email or username
@@ -86,13 +86,13 @@ exports.login = catchAsync(async (req, res, next) => {
 
     if (!user) {
       logger.warn(`Login attempt failed: User not found (${email || username})`);
-      return next(new AppError("Incorrect email/username or password", 401));
+      return next(new AppError("This email/username doesn't found", 401));
     }
 
     const passwordCorrect = await bcrypt.compare(password, user.password_hash);
     if (!passwordCorrect) {
       logger.warn(`Login attempt failed: Incorrect password for user ${user.username}`);
-      return next(new AppError("Incorrect email/username or password", 401));
+      return next(new AppError("Incorrect credentials", 401));
     }
 
     // Update last login time
@@ -127,7 +127,9 @@ exports.logout = (req, res) => {
 
 exports.getMe = catchAsync(async (req, res, next) => {
   try {
-    const user = await User.findByPk(req.user.id);
+    const user = await User.findByPk(req.user.id, {
+      attributes: { exclude: ['password_hash', 'password_reset_token', 'password_reset_expires'] }
+    });
     if (!user) {
       return next(new AppError("No user found with that ID", 404));
     }

@@ -1,5 +1,5 @@
 const express = require("express");
-const customerController = require("../controllers/customer.controller");
+const clientController = require("../controllers/client.controller");
 const authController = require("../controllers/auth.controller");
 const { restrictTo, checkPermission } = require("../middleware/permission");
 const { validate, schemas } = require("../middleware/validation");
@@ -9,32 +9,32 @@ const router = express.Router();
 
 router
   .route("/")
-  .get(authController.protect, customerController.getAllCustomers)
+  .get(authController.protect, clientController.getAllClients)
   .post(
     authController.protect,
     restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
-    checkPermission("manage_customers"),
-    validate(schemas.createCustomer),
-    customerController.createCustomer
+    checkPermission("manage_clients"),
+    validate(schemas.createClient),
+    clientController.createClient
   );
 
 router
   .route("/:id")
   .get(
     authController.protect,
-    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN, roles.CUSTOMER),
-    customerController.getCustomer
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN, roles.CLIENT),
+    clientController.getClient
   )
   .patch(
     authController.protect,
     restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
-    validate(schemas.createCustomer),
-    customerController.updateCustomer
+    validate(schemas.createClient),
+    clientController.updateClient
   )
   .delete(
     authController.protect,
     restrictTo(roles.ADMIN),
-    customerController.deleteCustomer
+    clientController.deleteClient
   );
 
 module.exports = router;

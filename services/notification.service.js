@@ -1,5 +1,5 @@
 
-const { User, Customer, Technician } = require("../models");
+const { User, Client, Technician } = require("../models");
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 const { sendEmail } = require("./email.service");
@@ -36,23 +36,23 @@ exports.sendUserNotification = catchAsync(async (userId, subject, message, type 
   }
 });
 
-// Send notification to a customer
-exports.sendCustomerNotification = catchAsync(async (customerId, subject, message, type = ["email"]) => {
-  const customer = await Customer.findByPk(customerId);
-  if (!customer) {
-    throw new AppError("Customer not found for notification", 404);
+// Send notification to a client
+exports.sendClientNotification = catchAsync(async (client_id, subject, message, type = ["email"]) => {
+  const client = await Client.findByPk(client_id);
+  if (!client) {
+    throw new AppError("client not found for notification", 404);
   }
 
-  if (type.includes("email") && customer.email) {
+  if (type.includes("email") && client.email) {
     await sendEmail({
-      email: customer.email,
+      email: client.email,
       subject: subject,
       message: message,
     });
   }
 
-  if (type.includes("sms") && customer.phone) {
-    await exports.sendSMS(customer.phone, message);
+  if (type.includes("sms") && client.phone) {
+    await exports.sendSMS(client.phone, message);
   }
 });
 

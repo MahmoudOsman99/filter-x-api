@@ -16,7 +16,7 @@ router
 
 router
   .route("/:id")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.CUSTOMER), installmentController.getInstallment)
+  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.CLIENT), installmentController.getOneInstallment)
   .patch(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), installmentController.updateInstallment)
   .delete(restrictTo(roles.ADMIN), installmentController.deleteInstallment);
 

@@ -2,7 +2,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 const TechnicalVisit = require("./technicalVisit.model");
-const Customer = require("./customer.model");
+const Client = require("./client.model");
 const Technician = require("./technician.model");
 
 const VisitRating = sequelize.define(
@@ -23,12 +23,12 @@ const VisitRating = sequelize.define(
       },
       onDelete: "CASCADE",
     },
-    customer_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       comment: "معرف العميل",
       references: {
-        model: Customer,
+        model: Client,
         key: "id",
       },
       onDelete: "CASCADE",
@@ -84,7 +84,7 @@ const VisitRating = sequelize.define(
       },
       comment: "تقييم التواصل",
     },
-    customer_comments: {
+    client_comments: {
       type: DataTypes.TEXT,
       comment: "تعليقات العميل",
     },
@@ -118,7 +118,7 @@ const VisitRating = sequelize.define(
     timestamps: false,
     indexes: [
       { fields: ["technician_id", "overall_rating"] },
-      { fields: ["customer_id"] },
+      { fields: ["client_id"] },
       { fields: ["rating_date"] },
     ],
     uniqueKeys: {
@@ -130,7 +130,7 @@ const VisitRating = sequelize.define(
 );
 
 VisitRating.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
-VisitRating.belongsTo(Customer, { foreignKey: "customer_id" });
+VisitRating.belongsTo(Client, { foreignKey: "client_id" });
 VisitRating.belongsTo(Technician, { foreignKey: "technician_id" });
 
 module.exports = VisitRating;

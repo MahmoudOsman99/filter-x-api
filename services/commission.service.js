@@ -40,7 +40,7 @@ exports.calculateCommissionForVisit = catchAsync(async (visitId) => {
   // Create a new commission record
   const commission = await TechnicianCommission.create({
     technician_id: visit.technician_id,
-    visit_id: visit.id,
+    visit_details_id: visit.id,
     commission_type: "visit_bonus", // Or more specific type based on calculation
     commission_amount: totalCommission,
     commission_date: new Date(),

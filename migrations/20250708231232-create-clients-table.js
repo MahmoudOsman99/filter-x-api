@@ -4,7 +4,7 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up (queryInterface, Sequelize) {
-    await queryInterface.createTable('customers', {
+    await queryInterface.createTable('clients', {
       id: {
         type: Sequelize.INTEGER,
         primaryKey: true,
@@ -12,7 +12,7 @@ module.exports = {
       },
       user_id: {
         type: Sequelize.INTEGER,
-        allowNull: true, // Can be null if customer is not a registered user
+        allowNull: true, // Can be null if client is not a registered user
         references: {
           model: 'users',
           key: 'id',
@@ -58,7 +58,7 @@ module.exports = {
       notes: {
         type: Sequelize.TEXT,
       },
-      customer_secret_code: {
+      client_secret_code: {
         type: Sequelize.STRING(10),
       },
       is_active_for_visits: {
@@ -78,7 +78,7 @@ module.exports = {
         type: Sequelize.DECIMAL(15, 2),
         defaultValue: 0,
       },
-      customer_type: {
+      client_type: {
         type: Sequelize.ENUM('individual', 'company'),
         defaultValue: 'individual',
       },
@@ -94,7 +94,7 @@ module.exports = {
   },
 
   async down (queryInterface, Sequelize) {
-    await queryInterface.dropTable('customers');
+    await queryInterface.dropTable('clients');
   }
 };
 

@@ -10,11 +10,11 @@ module.exports = {
         primaryKey: true,
         autoIncrement: true,
       },
-      customer_id: {
+      client_id: {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-          model: 'customers',
+          model: 'clients',
           key: 'id',
         },
         onUpdate: 'CASCADE',
@@ -87,10 +87,10 @@ module.exports = {
   }
   // async down (queryInterface, Sequelize) {
   //   try {
-  //     await queryInterface.removeConstraint("customers", "customers_ibfk_7");
-  //     console.log("Foreign key constraint customers_ibfk_43 removed from customers table.");
+  //     await queryInterface.removeConstraint("client", "client_ibfk_7");
+  //     console.log("Foreign key constraint client_ibfk_43 removed from client table.");
   //   } catch (error) {
-  //     console.warn("Could not remove foreign key constraint customers_ibfk_43. It might not exist or its name is different.", error.message);
+  //     console.warn("Could not remove foreign key constraint client_ibfk_43. It might not exist or its name is different.", error.message);
   //   }
   //   await queryInterface.dropTable("filters");
   // }

@@ -169,10 +169,8 @@ catchAsync(async (req, res, next) => {
 
   res.status(200).json({
     status: "success",
-    results: docs.count,
-    data: {
-      data: docs.rows,
-    },
+    count: docs.count,
+    data:  docs.rows,
   });
 });
 

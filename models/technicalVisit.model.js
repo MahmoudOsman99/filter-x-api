@@ -1,7 +1,7 @@
 
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
-const Customer = require("./customer.model");
+const Client = require("./client.model");
 const Filter = require("./filter.model");
 const Technician = require("./technician.model");
 const User = require("./user.model");
@@ -14,12 +14,12 @@ const TechnicalVisit = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-    customer_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       comment: "معرف العميل",
       references: {
-        model: Customer,
+        model: Client,
         key: "id",
       },
     },
@@ -95,11 +95,11 @@ const TechnicalVisit = sequelize.define(
       type: DataTypes.TEXT,
       comment: "ملاحظات الزيارة",
     },
-    customer_feedback: {
+    client_feedback: {
       type: DataTypes.TEXT,
       comment: "تقييم العميل",
     },
-    customer_rating: {
+    client_rating: {
       type: DataTypes.TINYINT,
       comment: "تقييم العميل من 1-5",
     },
@@ -140,7 +140,7 @@ const TechnicalVisit = sequelize.define(
     tableName: "technical_visits",
     timestamps: false,
     indexes: [
-      { fields: ["customer_id"] },
+      { fields: ["client_id"] },
       { fields: ["technician_id"] },
       { fields: ["visit_date"] },
       { fields: ["status"] },
@@ -148,7 +148,7 @@ const TechnicalVisit = sequelize.define(
   }
 );
 
-TechnicalVisit.belongsTo(Customer, { foreignKey: "customer_id" });
+TechnicalVisit.belongsTo(Client, { foreignKey: "client_id" });
 TechnicalVisit.belongsTo(Filter, { foreignKey: "filter_id" });
 TechnicalVisit.belongsTo(Technician, { foreignKey: "technician_id" });
 TechnicalVisit.belongsTo(User, { foreignKey: "responsible_employee_id", as: "ResponsibleEmployee" });

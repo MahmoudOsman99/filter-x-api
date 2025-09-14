@@ -151,9 +151,9 @@ const installments = await Installment.findAll({
 // في models/index.js
 VisitDetail.belongsTo(TechnicalVisit, { as: 'TechnicalVisit' });
 VisitDetail.belongsTo(CandleType, { as: 'CandleType' });
-TechnicalVisit.belongsTo(Customer, { as: 'Customer' });
-Customer.belongsTo(Governorate, { as: 'Governorate' });
-Installment.belongsTo(Customer, { as: 'Customer' });
+TechnicalVisit.belongsTo(CuClientstomer, { as: 'Client' });
+Client.belongsTo(Governorate, { as: 'Governorate' });
+Installment.belongsTo(Client, { as: 'Client' });
 Installment.hasMany(InstallmentPayment, { as: 'InstallmentPayments' });
 ```
 

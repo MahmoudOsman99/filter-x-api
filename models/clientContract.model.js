@@ -1,49 +1,45 @@
 
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
-const Governorate = require("./governorate.model");
+const Client = require('./client.model');
+const Product = require('./product.model');
+const Filter = require("./filter.model");
 
-const Customer = sequelize.define(
-  "Customer",
+const ClientContractDetails = sequelize.define(
+  "ClientContractDetails",
   {
     id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
     },
-    cardNumber: {
-      type: DataTypes.INTEGER,
-      
-    },
-    name: {
-      type: DataTypes.STRING(200),
-      allowNull: false,
-      comment: "اسم العميل",
-    },
-    phone: {
-      type: DataTypes.STRING(20),
-      allowNull: false,
-      comment: "رقم الهاتف",
-    },
-    phone2: {
-      type: DataTypes.STRING(20),
-      comment: "رقم هاتف إضافي",
-    },
-    address: {
-      type: DataTypes.TEXT,
-      comment: "العنوان",
-    },
-    location: {
-      type: DataTypes.TEXT,
-      comment: "الموقع الجغرافي أو تفاصيل الموقع",
-    },
-    governorate_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 1,
-      comment: "المحافظة (افتراضي: السويس)",
+      comment: "This for client id",
       references: {
-        model: Governorate,
+        model: Client,
+        key: "id",
+      },
+    },
+    product_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+      comment: "This for every product that client is contracted for",
+      references: {
+        model: Product,
+        key: "id",
+      },
+    },
+    filter_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+      comment: "This for every filter that client is registered for technical visit",
+      references: {
+        model: Filter,
         key: "id",
       },
     },
@@ -52,26 +48,9 @@ const Customer = sequelize.define(
       defaultValue: false,
       comment: "هل العميل داخلي",
     },
-    user_id: {
-      type: DataTypes.INTEGER,
-      comment: "معرف المستخدم المرتبط",
-      references: {
-        model: "users",
-        key: "id",
-      },
-    },
     notes: {
       type: DataTypes.TEXT,
       comment: "ملاحظات",
-    },
-    customer_secret_code: {
-      type: DataTypes.STRING(10),
-      comment: "الكود السري للعميل",
-    },
-    is_active_for_visits: {
-      type: DataTypes.BOOLEAN,
-      defaultValue: true,
-      comment: "نشط للزيارات الفنية",
     },
     registration_date: {
       type: DataTypes.DATEONLY,
@@ -87,11 +66,11 @@ const Customer = sequelize.define(
       comment: "تاريخ الصيانة القادمة",
     },
     total_purchases: {
-      type: DataTypes.DECIMAL(15, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "إجمالي المشتريات",
     },
-    customer_type: {
+    client_type: {
       type: DataTypes.ENUM("individual", "company"),
       defaultValue: "individual",
       comment: "نوع العميل",
@@ -107,19 +86,20 @@ const Customer = sequelize.define(
     },
   },
   {
-    tableName: "customers",
+    tableName: "client_contract_details",
     timestamps: false,
     indexes: [
-      { fields: ["name"] },
-      { fields: ["phone"] },
-      { fields: ["governorate_id"] },
-      { fields: ["is_active_for_visits"] },
+      { fields: ["client_id"] },
+      { fields: ["filter_id"] },
+      { fields: ["product_id"] },
     ],
   }
 );
 
-Customer.belongsTo(Governorate, { foreignKey: "governorate_id" });
+Client.belongsTo(Client, { foreignKey: "client_id" });
+Client.belongsTo(Product, { foreignKey: "product_id" });
+Client.belongsTo(Filter, { foreignKey: "filter_id" });
 
-module.exports = Customer;
+module.exports = ClientContractDetails;
 
 

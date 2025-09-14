@@ -1,5 +1,5 @@
 const express = require("express");
-const supplierController = require("../controllers/supplierController");
+const supplierController = require("../controllers/supplier.controller");
 // const { protect, restrictTo } = require("../middleware/auth");
 const { restrictTo, checkPermission } = require("../middleware/permission");
 const authController = require("../controllers/auth.controller");

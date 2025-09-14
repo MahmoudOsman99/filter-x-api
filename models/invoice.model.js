@@ -1,7 +1,7 @@
 
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
-const Customer = require("./customer.model");
+const Client = require("./client.model");
 const TechnicalVisit = require("./technicalVisit.model");
 const User = require("./user.model");
 
@@ -19,12 +19,12 @@ const Invoice = sequelize.define(
       allowNull: false,
       comment: "رقم الفاتورة",
     },
-    customer_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       comment: "معرف العميل",
       references: {
-        model: Customer,
+        model: Client,
         key: "id",
       },
     },
@@ -121,14 +121,14 @@ const Invoice = sequelize.define(
     timestamps: false,
     indexes: [
       { fields: ["invoice_number"] },
-      { fields: ["customer_id"] },
+      { fields: ["client_id"] },
       { fields: ["invoice_date"] },
       { fields: ["status"] },
     ],
   }
 );
 
-Invoice.belongsTo(Customer, { foreignKey: "customer_id" });
+Invoice.belongsTo(Client, { foreignKey: "client_id" });
 Invoice.belongsTo(TechnicalVisit, { foreignKey: "technical_visit_id" });
 Invoice.belongsTo(User, { foreignKey: "created_by" });
 

@@ -4,6 +4,8 @@ const sequelize = require("../config/database");
 const Technician = require("./technician.model");
 const TechnicalVisit = require("./technicalVisit.model");
 const User = require("./user.model");
+const InstallmentPayment = require("./installmentPayment.model");
+const VisitDetail = require("./visitDetail.model");
 
 const TechnicianCommission = sequelize.define(
   "TechnicianCommission",
@@ -22,11 +24,19 @@ const TechnicianCommission = sequelize.define(
         key: "id",
       },
     },
-    visit_id: {
+    visit_details_id: {
       type: DataTypes.INTEGER,
       comment: "معرف الزيارة",
       references: {
-        model: TechnicalVisit,
+        model: VisitDetail,
+        key: "id",
+      },
+    },
+    installment_payment_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف زيارة تحصيل القسط",
+      references: {
+        model: InstallmentPayment,
         key: "id",
       },
     },
@@ -36,7 +46,7 @@ const TechnicianCommission = sequelize.define(
       comment: "نوع العمولة",
     },
     commission_amount: {
-      type: DataTypes.DECIMAL(8, 2),
+      type: DataTypes.DECIMAL(5, 2),
       allowNull: false,
       comment: "مبلغ العمولة",
     },
@@ -91,9 +101,8 @@ const TechnicianCommission = sequelize.define(
 );
 
 TechnicianCommission.belongsTo(Technician, { foreignKey: "technician_id" });
-TechnicianCommission.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
+TechnicianCommission.belongsTo(VisitDetail, { foreignKey: "visit_details_id" });
+TechnicianCommission.belongsTo(InstallmentPayment, { foreignKey: "installment_payment_id" });
 TechnicianCommission.belongsTo(User, { foreignKey: "created_by" });
 
 module.exports = TechnicianCommission;
-
-

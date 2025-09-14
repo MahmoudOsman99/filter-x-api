@@ -1,20 +1,20 @@
 
-const { DailyAssignment, Technician, Customer, TechnicalVisit, Installment, User } = require("../models");
+const { DailyAssignment, Technician, Client, TechnicalVisit, Installment, User } = require("../models");
 const factory = require("./handlerFactory");
 
 exports.getAllDailyAssignments = factory.getAll(DailyAssignment, [
   { model: Technician },
-  { model: Customer },
+  { model: Client },
   { model: TechnicalVisit },
   { model: Installment },
-  { model: User, as: "CreatedBy" },
+  { model: User, attributes: ['full_name', 'role'] },
 ]);
 exports.getDailyAssignment = factory.getOne(DailyAssignment, [
   { model: Technician },
-  { model: Customer },
+  { model: Client },
   { model: TechnicalVisit },
   { model: Installment },
-  { model: User, as: "CreatedBy" },
+  { model: User, attributes: ['full_name', 'role']},
 ]);
 exports.createDailyAssignment = factory.createOne(DailyAssignment);
 exports.updateDailyAssignment = factory.updateOne(DailyAssignment);

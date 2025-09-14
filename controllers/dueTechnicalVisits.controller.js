@@ -1,130 +1,24 @@
-// const { Op, literal } = require("sequelize");
-// const { sequelize } = require("../models");
-// const { 
-//   TechnicalVisit, 
-//   VisitDetail, 
-//   Customer, 
-//   CandleType, 
-//   Installment, 
-//   InstallmentPayment,
-//   Governorate 
-// } = require("../models");
-// const catchAsync = require("../utils/catchAsync");
-// const AppError = require("../utils/appError");
-// const dueVisitsService = require("../services/dueVisits.service");
-
-// // الحصول على الزيارات المستحقة للشمعات
-// exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
-//   const { customer_id, days_ahead = 0, governorate_id } = req.query;
-
-//   const dueVisits = await dueVisitsService.getDueCandleVisits({
-//     customer_id,
-//     days_ahead: parseInt(days_ahead),
-//     governorate_id
-//   });
-
-//   res.status(200).json({
-//     success: true,
-//     data: dueVisits
-//   });
-// });
-
-// // الحصول على الأقساط المستحقة
-// exports.getDueInstallments = catchAsync(async (req, res, next) => {
-//   const { customer_id, days_ahead = 0, governorate_id } = req.query;
-
-//   const dueInstallments = await dueVisitsService.getDueInstallments({
-//     customer_id,
-//     days_ahead: parseInt(days_ahead),
-//     governorate_id
-//   });
-
-//   res.status(200).json({
-//     success: true,
-//     data: dueInstallments
-//   });
-// });
-
-// // الحصول على ملخص شامل للزيارات والأقساط المستحقة
-// exports.getDueSummary = catchAsync(async (req, res, next) => {
-//   const { customer_id, days_ahead = 0, governorate_id } = req.query;
-
-//   const summary = await dueVisitsService.getDueSummary({
-//     customer_id,
-//     days_ahead: parseInt(days_ahead),
-//     governorate_id
-//   });
-
-//   res.status(200).json({
-//     success: true,
-//     data: summary
-//   });
-// });
-
-// // إنشاء زيارة فنية تلقائية للشمعات المستحقة
-// exports.createAutomaticCandleVisit = catchAsync(async (req, res, next) => {
-//   const { customer_id, candle_type_id } = req.body;
-
-//   if (!customer_id || !candle_type_id) {
-//     return next(new AppError('customer_id و candle_type_id مطلوبان', 400));
-//   }
-
-//   const visit = await dueVisitsService.createAutomaticCandleVisit({
-//     customer_id,
-//     candle_type_id
-//   });
-
-//   res.status(201).json({
-//     success: true,
-//     data: {
-//       visit
-//     }
-//   });
-// });
-
-// // إنشاء تذكير للقسط المستحق
-// exports.createInstallmentReminder = catchAsync(async (req, res, next) => {
-//   const { installment_id } = req.body;
-
-//   if (!installment_id) {
-//     return next(new AppError('installment_id مطلوب', 400));
-//   }
-
-//   const reminder = await dueVisitsService.createInstallmentReminder({
-//     installment_id
-//   });
-
-//   res.status(201).json({
-//     success: true,
-//     data: {
-//       reminder
-//     }
-//   });
-// });
-
-
-
 const { Op } = require("sequelize");
 const {
   TechnicalVisit,
   VisitDetail,
-  Customer,
+  Client,
   CandleType,
   Governorate, // تأكد من استيراد Governorate إذا لم يكن مستوردًا بالفعل
 } = require("../models"); // تأكد من أن المسار صحيح لاستيراد النماذج الخاصة بك
 const catchAsync = require("../utils/catchAsync");
 
 exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
-  const { customer_id, days_ahead = 0, governorate_id } = req.body;
+  const { Client_id: client_id, days_ahead = 0, governorate_id } = req.body;
 
   var today = new Date();
   today.setHours(23, 59, 59, 999); // لضمان المقارنة بالتاريخ فقط (بداية اليوم)
 
   try {
-    let customerInclude = {
-      model: Customer,
-      as: "Customer",
-      attributes: ["id", "name", "phone", "address"],
+    let ClientInclude = {
+      model: Client,
+      as: "Client",
+      attributes: ["id", "cardNumber", "name", "phone", "address"],
       required: true,
       include: {
         model: Governorate,
@@ -134,13 +28,13 @@ exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
       },
     };
 
-    if (customer_id) {
-      customerInclude.where = { id: customer_id };
+    if (client_id) {
+      ClientInclude.where = { id: client_id };
     }
 
     if (governorate_id) {
-      customerInclude.include.where = { id: governorate_id };
-      customerInclude.include.required = true;
+      ClientInclude.include.where = { id: governorate_id };
+      ClientInclude.include.required = true;
     }
     if (days_ahead || days_ahead != 0) {
       // console.log(days_ahead);
@@ -164,7 +58,7 @@ exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
           as: "TechnicalVisit", // يجب أن يتطابق هذا مع الـ alias في VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id", as: "TechnicalVisit" });
           attributes: ["id", "visit_date", "visit_notes"],
           required: true,
-          include: [customerInclude],
+          include: [ClientInclude],
         },
         {
           model: CandleType,
@@ -212,15 +106,15 @@ exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
 });
 
 exports.getDoneCandleVisits = catchAsync(async (req, res, next) => {
-  const { customer_id, days_ahead = 0, governorate_id } = req.body;
+  const { Client_id, days_ahead = 0, governorate_id } = req.body;
 
   var today = new Date();
   today.setHours(23, 59, 59, 999); // لضمان المقارنة بالتاريخ فقط (بداية اليوم)
 
   try {
-    let customerInclude = {
-      model: Customer,
-      as: "Customer",
+    let clientInclude = {
+      model: Client,
+      as: "Client",
       attributes: ["id", "name", "phone", "address"],
       required: true,
       include: {
@@ -231,13 +125,13 @@ exports.getDoneCandleVisits = catchAsync(async (req, res, next) => {
       },
     };
 
-    if (customer_id) {
-      customerInclude.where = { id: customer_id };
+    if (Client_id) {
+      clientInclude.where = { id: Client_id };
     }
 
     if (governorate_id) {
-      customerInclude.include.where = { id: governorate_id };
-      customerInclude.include.required = true;
+      clientInclude.include.where = { id: governorate_id };
+      clientInclude.include.required = true;
     }
     if (days_ahead || days_ahead != 0) {
       // console.log(days_ahead);
@@ -261,7 +155,7 @@ exports.getDoneCandleVisits = catchAsync(async (req, res, next) => {
           as: "TechnicalVisit", // يجب أن يتطابق هذا مع الـ alias في VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id", as: "TechnicalVisit" });
           attributes: ["id", "visit_date", "visit_notes"],
           required: true,
-          include: [customerInclude],
+          include: [clientInclude],
         },
         {
           model: CandleType,

@@ -1,24 +1,24 @@
 
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
-const Customer = require("./customer.model");
+const Client = require("./client.model");
 const Technician = require("./technician.model");
 const TechnicalVisit = require("./technicalVisit.model");
 
-const CustomerRequest = sequelize.define(
-  "CustomerRequest",
+const ClientRequest = sequelize.define(
+  "ClientRequest",
   {
     id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
     },
-    customer_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       comment: "معرف العميل",
       references: {
-        model: Customer,
+        model: Client,
         key: "id",
       },
       onDelete: "CASCADE",
@@ -98,7 +98,7 @@ const CustomerRequest = sequelize.define(
       type: DataTypes.TEXT,
       comment: "ملاحظات الإدارة",
     },
-    customer_phone: {
+    client_phone: {
       type: DataTypes.STRING(20),
       comment: "رقم هاتف العميل للتواصل",
     },
@@ -119,7 +119,7 @@ const CustomerRequest = sequelize.define(
       type: DataTypes.DATE,
       comment: "تاريخ الإنجاز",
     },
-    customer_satisfaction: {
+    client_satisfaction: {
       type: DataTypes.TINYINT,
       validate: {
         min: 1,
@@ -138,10 +138,10 @@ const CustomerRequest = sequelize.define(
     },
   },
   {
-    tableName: "customer_requests",
+    tableName: "client_requests",
     timestamps: false,
     indexes: [
-      { fields: ["customer_id"] },
+      { fields: ["client_id"] },
       { fields: ["request_type"] },
       { fields: ["status"] },
       { fields: ["priority"] },
@@ -152,10 +152,10 @@ const CustomerRequest = sequelize.define(
   }
 );
 
-CustomerRequest.belongsTo(Customer, { foreignKey: "customer_id" });
-CustomerRequest.belongsTo(Technician, { foreignKey: "assigned_technician_id" });
-CustomerRequest.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
+ClientRequest.belongsTo(Client, { foreignKey: "client_id" });
+ClientRequest.belongsTo(Technician, { foreignKey: "assigned_technician_id" });
+ClientRequest.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
 
-module.exports = CustomerRequest;
+module.exports = ClientRequest;
 
 

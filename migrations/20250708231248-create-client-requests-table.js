@@ -4,17 +4,17 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up (queryInterface, Sequelize) {
-    await queryInterface.createTable('customer_requests', {
+    await queryInterface.createTable('client_requests', {
       id: {
         type: Sequelize.INTEGER,
         primaryKey: true,
         autoIncrement: true,
       },
-      customer_id: {
+      client_id: {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-          model: 'customers',
+          model: 'clients',
           key: 'id',
         },
         onUpdate: 'CASCADE',
@@ -85,7 +85,7 @@ module.exports = {
       admin_notes: {
         type: Sequelize.TEXT,
       },
-      customer_phone: {
+      client_phone: {
         type: Sequelize.STRING(20),
       },
       is_emergency: {
@@ -101,7 +101,7 @@ module.exports = {
       completion_date: {
         type: Sequelize.DATE,
       },
-      customer_satisfaction: {
+      client_satisfaction: {
         type: Sequelize.TINYINT,
       },
       created_at: {
@@ -116,7 +116,7 @@ module.exports = {
   },
 
   async down (queryInterface, Sequelize) {
-    await queryInterface.dropTable('customer_requests');
+    await queryInterface.dropTable('client_requests');
   }
 };
 

@@ -16,16 +16,27 @@ module.exports = {
         references: {
           model: 'technicians',
           key: 'id',
-        },
+        }, 
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      visit_id: {
+      visit_details_id: {
         type: Sequelize.INTEGER,
         allowNull: true, // Can be null for manual commissions
         references: {
-          model: 'technical_visits',
+          model: 'visit_details',
           key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
+      installment_payment_id: {
+        type: Sequelize.INTEGER,
+        comment: "معرف زيارة تحصيل القسط",
+        allowNull: true, // Can be null for manual commissions
+        references: {
+          model: 'installment_payments',
+          key: "id",
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
@@ -35,7 +46,7 @@ module.exports = {
         allowNull: false,
       },
       commission_amount: {
-        type: Sequelize.DECIMAL(8, 2),
+        type: Sequelize.DECIMAL(5, 2),
         allowNull: false,
       },
       commission_date: {

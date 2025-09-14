@@ -33,11 +33,11 @@ module.exports = {
         ),
         allowNull: false,
       },
-      customer_id: {
+      client_id: {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-          model: 'customers',
+          model: 'clients',
           key: 'id',
         },
         onUpdate: 'CASCADE',

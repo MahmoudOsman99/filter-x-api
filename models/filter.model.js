@@ -1,7 +1,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 const Supplier = require("./supplier.model");
-const Customer = require("./customer.model");
+const Clients = require("./client.model");
 
 const Filter = sequelize.define(
   "Filter",
@@ -11,12 +11,12 @@ const Filter = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-    customer_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       comment: "معرف العميل",
       references: {
-        model: Customer,
+        model: Clients,
         key: "id",
       },
     },
@@ -101,13 +101,13 @@ const Filter = sequelize.define(
       { fields: ["is_ro"] },
       { fields: ["installation_date"] },
       { fields: ["supplier_id"] },
-      { fields: ["customer_id"] },
+      { fields: ["client_id"] },
     ],
   }
 );
 
 Filter.belongsTo(Supplier, { foreignKey: "supplier_id" });
-Filter.belongsTo(Customer, { foreignKey: "customer_id" });
+Filter.belongsTo(Clients, { foreignKey: "client_id" });
 
 module.exports = Filter;
 

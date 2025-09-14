@@ -2,7 +2,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 const Technician = require("./technician.model");
-const Customer = require("./customer.model");
+const Client = require("./client.model");
 const TechnicalVisit = require("./technicalVisit.model");
 const Installment = require("./installment.model");
 const User = require("./user.model");
@@ -40,12 +40,12 @@ const DailyAssignment = sequelize.define(
       allowNull: false,
       comment: "نوع المهمة",
     },
-    customer_id: {
+    client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
       comment: "معرف العميل",
       references: {
-        model: Customer,
+        model: Client,
         key: "id",
       },
       onDelete: "CASCADE",
@@ -142,13 +142,13 @@ const DailyAssignment = sequelize.define(
       { fields: ["assignment_type"] },
       { fields: ["status"] },
       { fields: ["priority"] },
-      { fields: ["customer_id"] },
+      { fields: ["client_id"] },
     ],
   }
 );
 
 DailyAssignment.belongsTo(Technician, { foreignKey: "technician_id" });
-DailyAssignment.belongsTo(Customer, { foreignKey: "customer_id" });
+DailyAssignment.belongsTo(Client, { foreignKey: "client_id" });
 DailyAssignment.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
 DailyAssignment.belongsTo(Installment, { foreignKey: "installment_id" });
 DailyAssignment.belongsTo(User, { foreignKey: "created_by" });

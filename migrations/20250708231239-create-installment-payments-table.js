@@ -38,7 +38,16 @@ module.exports = {
       notes: {
         type: Sequelize.TEXT,
       },
-      received_by: {
+      collector_id: {
+        type: Sequelize.INTEGER,
+        references: {
+          model: 'technicians',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
+      user_id: {
         type: Sequelize.INTEGER,
         references: {
           model: 'users',

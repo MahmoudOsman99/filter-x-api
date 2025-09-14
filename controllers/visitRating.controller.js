@@ -1,15 +1,15 @@
 
-const { VisitRating, TechnicalVisit, Customer, Technician } = require("../models");
+const { VisitRating, TechnicalVisit, Client, Technician } = require("../models");
 const factory = require("./handlerFactory");
 
 exports.getAllVisitRatings = factory.getAll(VisitRating, [
   { model: TechnicalVisit },
-  { model: Customer },
+  { model: Client },
   { model: Technician },
 ]);
 exports.getVisitRating = factory.getOne(VisitRating, [
   { model: TechnicalVisit },
-  { model: Customer },
+  { model: Client },
   { model: Technician },
 ]);
 exports.createVisitRating = factory.createOne(VisitRating);

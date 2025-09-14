@@ -31,7 +31,7 @@ module.exports = {
         type: Sequelize.STRING(20),
       },
       role: {
-        type: Sequelize.ENUM('admin', 'manager', 'employee', 'technician', 'customer'),
+        type: Sequelize.ENUM('admin', 'manager', 'employee', 'technician', 'client'),
         allowNull: false,
       },
       is_active: {

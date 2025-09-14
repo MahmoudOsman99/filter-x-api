@@ -5,14 +5,17 @@ const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 const bcrypt = require("bcryptjs");
 
-exports.getAllUsers = factory.getAll(User);
-exports.getUser = factory.getOne(User);
+exports.getAllUsers = factory.getAll(User, { attributes: { exclude: ['password_hash'] }});
+exports.getUser = factory.getOne(User, { attributes: { exclude: ['password_hash'] }});
 
 exports.createUser = catchAsync(async (req, res, next) => {
   const { username, email, password, full_name, phone, role, governorate_id } = req.body;
 
   if (!username || !email || !password || !full_name || !role) {
     return next(new AppError("Please provide all required fields to create a user.", 400));
+  }
+  if( password.length < 6 ){
+    return next( AppError ("Please input a valid password!", 400));
   }
 
   const hashedPassword = await bcrypt.hash(password, 12);
@@ -75,6 +78,8 @@ exports.getMe = catchAsync(async (req, res, next) => {
   if (!user) {
     return next(new AppError("User not found", 404));
   }
+
+  // user.password_hash = undefined;
 
   res.status(200).json({
     status: "success",

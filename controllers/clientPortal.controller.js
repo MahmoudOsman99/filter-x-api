@@ -1,36 +1,36 @@
-const { Customer, Filter, Installment, TechnicalVisit, CustomerRequest, VisitRating, User } = require("../models");
+const { Client, Filter, Installment, TechnicalVisit, ClientRequest, VisitRating, User } = require("../models");
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 
-exports.getCustomerProfile = catchAsync(async (req, res, next) => {
-  const customer = await Customer.findOne({
+exports.getClientProfile = catchAsync(async (req, res, next) => {
+  const client = await Client.findOne({
     where: { user_id: req.user.id },
     include: [{ model: Filter }],
   });
 
-  if (!customer) {
-    return next(new AppError("Customer profile not found.", 404));
+  if (!client) {
+    return next(new AppError("Client profile not found.", 404));
   }
 
   res.status(200).json({
     status: "success",
     data: {
-      customer,
+      client: client,
     },
   });
 });
 
-exports.getCustomerFilters = catchAsync(async (req, res, next) => {
-  const customer = await Customer.findOne({
+exports.getClientFilters = catchAsync(async (req, res, next) => {
+  const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
 
-  if (!customer) {
-    return next(new AppError("Customer profile not found.", 404));
+  if (!client) {
+    return next(new AppError("Client profile not found.", 404));
   }
 
   const filters = await Filter.findAll({
-    where: { customer_id: customer.id },
+    where: { client_id: client.id },
   });
 
   res.status(200).json({
@@ -42,17 +42,17 @@ exports.getCustomerFilters = catchAsync(async (req, res, next) => {
   });
 });
 
-exports.getCustomerInstallments = catchAsync(async (req, res, next) => {
-  const customer = await Customer.findOne({
+exports.getClientInstallments = catchAsync(async (req, res, next) => {
+  const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
 
-  if (!customer) {
-    return next(new AppError("Customer profile not found.", 404));
+  if (!client) {
+    return next(new AppError("Client profile not found.", 404));
   }
 
   const installments = await Installment.findAll({
-    where: { customer_id: customer.id },
+    where: { client_id: client.id },
   });
 
   res.status(200).json({
@@ -64,17 +64,17 @@ exports.getCustomerInstallments = catchAsync(async (req, res, next) => {
   });
 });
 
-exports.getCustomerTechnicalVisits = catchAsync(async (req, res, next) => {
-  const customer = await Customer.findOne({
+exports.getClientTechnicalVisits = catchAsync(async (req, res, next) => {
+  const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
 
-  if (!customer) {
-    return next(new AppError("Customer profile not found.", 404));
+  if (!client) {
+    return next(new AppError("Client profile not found.", 404));
   }
 
   const visits = await TechnicalVisit.findAll({
-    where: { customer_id: customer.id },
+    where: { client_id: client.id },
     include: [{ model: User, as: "ResponsibleEmployee" }],
   });
 
@@ -87,13 +87,13 @@ exports.getCustomerTechnicalVisits = catchAsync(async (req, res, next) => {
   });
 });
 
-exports.createCustomerRequest = catchAsync(async (req, res, next) => {
-  const customer = await Customer.findOne({
+exports.createClientRequest = catchAsync(async (req, res, next) => {
+  const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
 
-  if (!customer) {
-    return next(new AppError("Customer profile not found.", 404));
+  if (!client) {
+    return next(new AppError("client profile not found.", 404));
   }
 
   const { request_type, subject, description, preferred_date, preferred_time_from, preferred_time_to, is_emergency } = req.body;
@@ -102,8 +102,8 @@ exports.createCustomerRequest = catchAsync(async (req, res, next) => {
     return next(new AppError("Please provide all required fields for the request.", 400));
   }
 
-  const newRequest = await CustomerRequest.create({
-    customer_id: customer.id,
+  const newRequest = await ClientRequest.create({
+    client_id: client.id,
     request_type,
     subject,
     description,
@@ -111,7 +111,7 @@ exports.createCustomerRequest = catchAsync(async (req, res, next) => {
     preferred_time_from,
     preferred_time_to,
     is_emergency,
-    customer_phone: customer.phone, // Auto-fill customer phone
+    client_phone: client.phone, // Auto-fill client phone
   });
 
   res.status(201).json({
@@ -122,17 +122,17 @@ exports.createCustomerRequest = catchAsync(async (req, res, next) => {
   });
 });
 
-exports.getCustomerRequests = catchAsync(async (req, res, next) => {
-  const customer = await Customer.findOne({
+exports.getClientRequests = catchAsync(async (req, res, next) => {
+  const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
 
-  if (!customer) {
-    return next(new AppError("Customer profile not found.", 404));
+  if (!client) {
+    return next(new AppError("client profile not found.", 404));
   }
 
-  const requests = await CustomerRequest.findAll({
-    where: { customer_id: customer.id },
+  const requests = await ClientRequest.findAll({
+    where: { client_id: client.id },
   });
 
   res.status(200).json({
@@ -146,20 +146,20 @@ exports.getCustomerRequests = catchAsync(async (req, res, next) => {
 
 exports.rateTechnicalVisit = catchAsync(async (req, res, next) => {
   const { visitId } = req.params;
-  const { overall_rating, punctuality_rating, professionalism_rating, work_quality_rating, communication_rating, customer_comments, would_recommend, is_anonymous } = req.body;
+  const { overall_rating, punctuality_rating, professionalism_rating, work_quality_rating, communication_rating, client_comments, would_recommend, is_anonymous } = req.body;
 
-  const customer = await Customer.findOne({
+  const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
 
-  if (!customer) {
-    return next(new AppError("Customer profile not found.", 404));
+  if (!client) {
+    return next(new AppError("client profile not found.", 404));
   }
 
   const visit = await TechnicalVisit.findByPk(visitId);
 
-  if (!visit || visit.customer_id !== customer.id) {
-    return next(new AppError("Technical visit not found or does not belong to this customer.", 404));
+  if (!visit || visit.client_id !== client.id) {
+    return next(new AppError("Technical visit not found or does not belong to this client.", 404));
   }
 
   const existingRating = await VisitRating.findOne({ where: { visit_id: visitId } });
@@ -169,14 +169,14 @@ exports.rateTechnicalVisit = catchAsync(async (req, res, next) => {
 
   const newRating = await VisitRating.create({
     visit_id: visit.id,
-    customer_id: customer.id,
+    client_id: client.id,
     technician_id: visit.technician_id,
     overall_rating,
     punctuality_rating,
     professionalism_rating,
     work_quality_rating,
     communication_rating,
-    customer_comments,
+    client_comments,
     would_recommend,
     is_anonymous,
   });
