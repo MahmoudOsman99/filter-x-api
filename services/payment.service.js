@@ -1,4 +1,4 @@
-const { Installment, InstallmentPayment, Client, CommissionSetting } = require("../models");
+const { Installment, InstallmentPayment, Client, CommissionSetting, TechnicianCommission } = require("../models");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 const { sequelize } = require("../models");
@@ -52,7 +52,7 @@ exports.recordInstallmentPayment = catchAsync(async (req, res, next) => {
       );
     }
 
-    await InstallmentPayment.create(
+   const installPayment = await InstallmentPayment.create(
       {
         installment_id: installment.id,
         payment_amount: payment_amount,
@@ -61,7 +61,7 @@ exports.recordInstallmentPayment = catchAsync(async (req, res, next) => {
         reference_number: reference_number,
         notes: payment_notes,
         collector_id: collector_id,
-        employee_id: user_id,
+        user_id: user_id,
       },
       { transaction: t }
     );
@@ -72,6 +72,20 @@ exports.recordInstallmentPayment = catchAsync(async (req, res, next) => {
         remaining_amount: newRemainingAmount,
         status: newRemainingAmount === 0 ? "completed" : "active",
       },
+      { transaction: t }
+    );
+    //Todo: handle commission amounts
+    await TechnicianCommission.create({
+      technician_id: collector_id,
+      installment_payment_id: installPayment.id,
+      commission_type: 'installment',
+      commission_amount:  15,
+      commission_date: installPayment.payment_date,
+      description: 'this is a commission to collect the installment payment',
+      is_paid: false,
+      notes: installPayment.payment_notes,
+      created_by: user_id,
+    },
       { transaction: t }
     );
     // await 

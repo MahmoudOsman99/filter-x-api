@@ -20,14 +20,18 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      cardNumber: {
-        type: Sequelize.INTEGER,
-        allowNull: false,
-      },
       name: {
         type: Sequelize.STRING(200),
         allowNull: false,
       },
+      cardNumber: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+      },
+      client_grade: {
+        type: Sequelize.STRING(200),
+      },
+      
       phone: {
         type: Sequelize.STRING(20),
         allowNull: false,

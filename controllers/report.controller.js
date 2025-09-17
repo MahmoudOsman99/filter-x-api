@@ -6,25 +6,33 @@ exports.generateClientReport = catchAsync(async (req, res, next) => {
   const report = await reportService.generateClientReport();
   res.status(200).json({
     status: "success",
-    data: {
-      report,
-    },
+    data: report,
   });
 });
 
-exports.generateTechnicianPerformanceReport = catchAsync(async (req, res, next) => {
-  const { startDate, endDate } = req.query;
-  if (!startDate || !endDate) {
-    return next(new AppError("Please provide startDate and endDate for the report.", 400));
+exports.generateTechnicianPerformanceReport = catchAsync(
+  async (req, res, next) => {
+    const { startDate, endDate } = req.query;
+    if (!startDate || !endDate) {
+      return next(
+        new AppError(
+          "Please provide startDate and endDate for the report.",
+          400
+        )
+      );
+    }
+    const report = await reportService.generateTechnicianPerformanceReport(
+      startDate,
+      endDate
+    );
+    res.status(200).json({
+      status: "success",
+      data: {
+        report,
+      },
+    });
   }
-  const report = await reportService.generateTechnicianPerformanceReport(startDate, endDate);
-  res.status(200).json({
-    status: "success",
-    data: {
-      report,
-    },
-  });
-});
+);
 
 exports.generateInstallmentReport = catchAsync(async (req, res, next) => {
   const report = await reportService.generateInstallmentReport();
@@ -45,5 +53,3 @@ exports.generateStockReport = catchAsync(async (req, res, next) => {
     },
   });
 });
-
-

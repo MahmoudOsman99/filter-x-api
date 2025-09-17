@@ -2,6 +2,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 const Client = require("./client.model");
+const Filter = require("./filter.model");
 const Product = require("./product.model");
 const User = require("./user.model");
 
@@ -30,38 +31,51 @@ const Installment = sequelize.define(
         key: "id",
       },
     },
+    filter_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الفلتر",
+      references: {
+        model: Filter,
+        key: "id",
+      },
+    },
     installment_type: {
-      type: DataTypes.ENUM("filter", "maintenance_remaining"),
+      type: DataTypes.ENUM("filter", "product", "maintenance_remaining"),
       defaultValue: "filter",
-      comment: "نوع القسط",
+      comment: "نوع القسط / او نوع المنتج المقسط",
+    },
+    selling_price: {
+      type: DataTypes.DECIMAL(6, 2),
+      allowNull: true,
+      comment: "المبلغ الاصلي",
     },
     total_amount: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       allowNull: false,
       comment: "المبلغ الإجمالي",
     },
     down_payment: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "المقدم",
     },
     financed_amount: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       allowNull: false,
       comment: "المبلغ المقسط",
     },
     interest_rate: {
-      type: DataTypes.DECIMAL(5, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "معدل الفائدة %",
     },
     total_interest: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "إجمالي الفائدة",
     },
     monthly_payment: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       allowNull: false,
       comment: "القسط الشهري",
     },
@@ -71,12 +85,12 @@ const Installment = sequelize.define(
       comment: "عدد الأقساط",
     },
     remaining_amount: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       allowNull: false,
       comment: "المبلغ المتبقي",
     },
     paid_amount: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(6, 2),
       defaultValue: 0,
       comment: "المبلغ المدفوع",
     },
@@ -137,6 +151,7 @@ const Installment = sequelize.define(
 
 Installment.belongsTo(Client, { foreignKey: "client_id" });
 Installment.belongsTo(Product, { foreignKey: "product_id" });
+Installment.belongsTo(Filter, { foreignKey: "filter_id" });
 Installment.belongsTo(User, { foreignKey: "created_by" });
 
 module.exports = Installment;

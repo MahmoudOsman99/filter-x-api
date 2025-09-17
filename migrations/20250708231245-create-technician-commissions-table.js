@@ -42,7 +42,7 @@ module.exports = {
         onDelete: 'SET NULL',
       },
       commission_type: {
-        type: Sequelize.ENUM('candle_change', 'visit_bonus', 'special_bonus', 'manual'),
+        type: Sequelize.ENUM('candle_change', 'installment','visit_bonus', 'special_bonus', 'manual'),
         allowNull: false,
       },
       commission_amount: {

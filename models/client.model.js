@@ -13,12 +13,16 @@ const Client = sequelize.define(
     },
     cardNumber: {
       type: DataTypes.INTEGER,
-      
+      unique: true,
     },
     name: {
       type: DataTypes.STRING(200),
       allowNull: false,
       comment: "اسم العميل",
+    },
+    client_grade: {
+      type: DataTypes.STRING(200),
+      comment: "Like: VIP, and other",
     },
     phone: {
       type: DataTypes.STRING(20),

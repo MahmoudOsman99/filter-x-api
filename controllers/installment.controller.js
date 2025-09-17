@@ -1,10 +1,24 @@
-const { Installment, Client, Product, User, InstallmentPayment } = require("../models");
+const { Installment, Client, Product, User, InstallmentPayment, Filter } = require("../models");
 const factory = require("./handlerFactory");
 
 exports.getAllInstallments = factory.getAll(Installment, [
   {
     model: Client,
     attributes: ["id", "cardNumber", "name", "phone", "phone2", "address"],
+  },
+  {
+    model: Filter,
+    attributes: [
+      "id",
+      "name",
+      "stages_count",
+      "is_ro",
+      "warranty_in_months",
+      "selling_price",
+      "country_of_origin",
+      "notes",
+      "is_active",
+    ],
   },
   {
     model: Product,
@@ -34,6 +48,20 @@ exports.getOneInstallment = factory.getOne(Installment, [
   },
   {
     model: InstallmentPayment,
+  },
+  {
+    model: Filter,
+    attributes: [
+      "id",
+      "name",
+      "stages_count",
+      "is_ro",
+      "warranty_in_months",
+      "selling_price",
+      "country_of_origin",
+      "notes",
+      "is_active",
+    ],
   },
   {
     model: Product,

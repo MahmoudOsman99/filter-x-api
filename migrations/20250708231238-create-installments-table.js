@@ -29,32 +29,46 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
+      filter_id: {
+        type: Sequelize.INTEGER,
+        references: {
+          model: 'filters',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
       installment_type: {
-        type: Sequelize.ENUM('filter', 'maintenance_remaining'),
+        type: Sequelize.ENUM('filter', 'product', 'maintenance_remaining'),
         defaultValue: 'filter',
       },
+
+      selling_price: {
+        type: Sequelize.DECIMAL(6, 2),
+      },
+      
       total_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(6, 2),
         allowNull: false,
       },
       down_payment: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(6, 2),
         defaultValue: 0,
       },
       financed_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(6, 2),
         allowNull: false,
       },
       interest_rate: {
-        type: Sequelize.DECIMAL(5, 2),
+        type: Sequelize.DECIMAL(6, 2),
         defaultValue: 0,
       },
       total_interest: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(6, 2),
         defaultValue: 0,
       },
       monthly_payment: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(6, 2),
         allowNull: false,
       },
       installment_months: {
@@ -62,11 +76,11 @@ module.exports = {
         allowNull: false,
       },
       remaining_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(6, 2),
         allowNull: false,
       },
       paid_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(6, 2),
         defaultValue: 0,
       },
       start_date: {
@@ -84,10 +98,6 @@ module.exports = {
       is_insured: {
         type: Sequelize.BOOLEAN,
         defaultValue: false,
-      },
-      insurance_amount: {
-        type: Sequelize.DECIMAL(8, 2),
-        defaultValue: 0,
       },
       notes: {
         type: Sequelize.TEXT,

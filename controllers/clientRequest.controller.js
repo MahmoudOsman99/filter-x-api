@@ -4,12 +4,12 @@ const factory = require("./handlerFactory");
 
 exports.getAllClientRequests = factory.getAll(ClientRequest, [
   { model: Client },
-  { model: Technician },
+  { model: Technician, attributes: ['id', 'name', 'phone'] },
   { model: TechnicalVisit },
 ]);
 exports.getClientRequest = factory.getOne(ClientRequest, [
   { model: Client },
-  { model: Technician },
+  { model: Technician, attributes: ['id', 'name', 'phone']},
   { model: TechnicalVisit },
 ]);
 exports.createClientRequest = factory.createOne(ClientRequest);
