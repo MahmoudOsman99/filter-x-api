@@ -4,7 +4,12 @@ const {
   VisitDetail,
   Client,
   CandleType,
-  Governorate, // تأكد من استيراد Governorate إذا لم يكن مستوردًا بالفعل
+  Filter,
+  Governorate,
+  Technician,
+  TechnicianCommission,
+  CommissionSetting,
+  SparePart, // تأكد من استيراد Governorate إذا لم يكن مستوردًا بالفعل
 } = require("../models"); // تأكد من أن المسار صحيح لاستيراد النماذج الخاصة بك
 const catchAsync = require("../utils/catchAsync");
 

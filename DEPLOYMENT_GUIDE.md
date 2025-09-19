@@ -18,10 +18,10 @@
 
 ```sql
 -- إنشاء قاعدة البيانات
-CREATE DATABASE filter_x_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE filterx_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- إنشاء مستخدم قاعدة البيانات
-CREATE USER 'filterx_user'@'localhost' IDENTIFIED BY 'strong_password_here';
+CREATE USER 'filterx_user'@'localhost' IDENTIFIED BY '140180';
 GRANT ALL PRIVILEGES ON filter_x_db.* TO 'filterx_user'@'localhost';
 FLUSH PRIVILEGES;
 ```

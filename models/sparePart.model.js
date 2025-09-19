@@ -17,12 +17,12 @@ const SparePart = sequelize.define(
       comment: "اسم قطعة الغيار",
     },
     category: {
-      type: DataTypes.ENUM("sensor", "pump", "transformer", "other"),
+      type: DataTypes.ENUM("high_pressure", "low_pressure", "four_way", "pump", "tank", "faucet", "adaptor", "other"),
       allowNull: false,
       comment: "فئة قطعة الغيار",
     },
-    origin_country: {
-      type: DataTypes.ENUM("china", "taiwan", "india"),
+    country_of_origin: {
+      type: DataTypes.ENUM('china', 'taiwan', 'india', "turky", "egypt", 'other'),
       comment: "بلد المنشأ",
     },
     specifications: {
@@ -55,10 +55,6 @@ const SparePart = sequelize.define(
         key: "id",
       },
     },
-    supplier_product_code: {
-      type: DataTypes.STRING(100),
-      comment: "كود المنتج عند المورد",
-    },
     warranty_months: {
       type: DataTypes.INTEGER,
       defaultValue: 6,
@@ -89,7 +85,7 @@ const SparePart = sequelize.define(
     indexes: [
       { fields: ["name"] },
       { fields: ["category"] },
-      { fields: ["origin_country"] },
+      { fields: ["country_of_origin"] },
       { fields: ["current_stock"] },
     ],
   }

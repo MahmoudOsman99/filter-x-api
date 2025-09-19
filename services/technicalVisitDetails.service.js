@@ -1,3 +1,179 @@
+const { Op } = require("sequelize");
+const {
+  TechnicalVisit,
+  VisitDetail,
+  Client,
+  CandleType,
+  Filter,
+  Governorate,
+  Technician,
+  TechnicianCommission,
+  CommissionSetting,
+  SparePart, // تأكد من استيراد Governorate إذا لم يكن مستوردًا بالفعل
+} = require("../models"); // تأكد من أن المسار صحيح لاستيراد النماذج الخاصة بك
+const catchAsync = require("../utils/catchAsync");
+const AppError = require("../utils/appError");
+
+exports.createCandleChangeLog = catchAsync(async (req, res, next) => {
+  const { client_id, filter_id, candle_id, spare_part_id, technical_visit_id, technician_id, item_type, last_changed_date, next_replace_date } = req.body;
+  console.log(req.body); // تحقق من البيانات الواردة في 
+  if (!client_id || !filter_id || !candle_id || !technical_visit_id || !technician_id || !item_type) {
+    return next(new AppError("جميع الحقول مطلوبة", 400));
+  }
+  if (item_type !== "candle" && item_type !== "spare_part") {
+    return next(new AppError("نوع العنصر غير صالح", 400));
+  }
+  const transaction = await sequelize.transaction();
+  var technical_visit = await TechnicalVisit.findByPk(technical_visit_id); // تأكد من أن الزيارة الفنية موجودة
+  var client = await Client.findByPk(client_id); // تأكد من أن العميل موجود
+  var candle = await CandleType.findByPk(candle_id); // تأكد من أن الشمعة موجودة
+  var spare_part = await SparePart.findByPk(spare_part_id); // تأكد من أن القطعة الغيار موجودة
+  // var filter = await Filter.findByPk(filter_id); // تأكد من أن الفلتر موجود
+  var technician = await Technician.findByPk(technician_id); // تأكد من أن الفني موجود
+  // var commission_amount = await CommissionSetting.findOne({ where: { setting_key: item_type === 'candle' ?  } }); // جلب قيمة العمولة من الإعدادات
+  var commission_amount = await CommissionSetting.findOne({ where: { setting_key: item_type === 'candle' ? 'candle_change' : 'spare_part_change' } }); // جلب قيمة العمولة من الإعدادات
+  if (item_type === "candle") {
+    // تحديث جميع الشمعات غير المستبدلة لهذا العميل والفلتر إلى مستبدلة
+    await VisitDetail.update(
+      { is_replaced: true },
+      {
+        where: {
+          item_type: "candle",
+          client_id: client_id,
+          filter_id: filter_id,
+          is_replaced: false,
+        },
+        transaction: transaction
+      }
+    );
+    // تقليل المخزون الحالي للشمعة بمقدار 1 
+    await candle.decrement('current_stock', { by: 1, transaction: transaction });
+  }else if (item_type === "spare_part" && spare_part) {
+    // تحديث جميع قطع الغيار غير المستبدلة لهذا العميل والفلتر إلى مستبدلة
+    await VisitDetail.update(
+      { is_replaced: true },
+      {
+        where: {
+          item_type: "spare_part",
+          client_id: client_id,
+          filter_id: filter_id,
+          is_replaced: false,
+        },
+        transaction: transaction
+      }
+    );
+    await spare_part.decrement('current_stock', { by: 1, transaction: transaction });
+  }
+  // إنشاء سجل جديد لتغيير الشمعة في VisitDetail مع is_replaced = false وإضافة عمولة للفني  
+  var changedCandleVisitId = await VisitDetail.create(
+    {
+      item_type: item_type,
+      visit_id: technical_visit_id,
+      filter_id: filter_id,
+      client_id: client_id,
+      candle_type_id: item_type === 'candle' ? candle_id : null,
+      spare_part_id: item_type === 'spare_part' ? spare_part_id : null,
+      technician_id: technician_id,
+      is_replaced: false,
+      last_changed_date: last_changed_date,
+      next_replace_date: last_changed_date + candle.replacement_months * 30 * 24 * 60 * 60 * 1000, // تقريبًا بالأشهر
+      quantity: 1,
+      unit_price: item_type === 'candle' ? candle.selling_price : (spare_part ? spare_part.selling_price : 0),
+      total_price: item_type === 'candle' ? candle.selling_price : (spare_part ? spare_part.selling_price : 0),
+      item_name: candle ? candle.name : null,
+      quantity: 1,
+      notes: `تم تغيير الشمعة من قبل ${technician ? technician.name : 'فني غير معروف'}`,
+    },
+    { transaction: transaction }
+  );
+
+  // إضافة عمولة للفني في TechnicianCommission
+  await TechnicianCommission.create({
+    technician_id: technician_id,
+    visit_details_id: changedCandleVisitId.id,
+    commission_type: item_type === 'candle' ? 'candle_change' : 'spare_part_change',
+    commission_amount: commission_amount ? commission_amount.setting_value : 15, // استخدام قيمة العمولة من الإعدادات أو 15 كقيمة افتراضية
+    commission_date: last_changed_date || new Date(),
+    description: `عمولة تغيير شمعة للعميل ${client ? client.name : 'عميل غير معروف'}`,
+    is_paid: false,
+  }, { transaction: transaction });
+  // }
+  // console.log(technical_visit, client, candle, filter);
+  //  var visit_detail = await VisitDetail.create({
+
+  await transaction.commit();
+
+  res.status(200).json({
+    status: "success",
+    message: "تم إنشاء سجل تغيير الشمعة والعمولة بنجاح",
+    // data: 
+  });
+});
+
+
+
+/**
+ * 
+ * const createVisitDetail = async (req, res) => {
+  try {
+    // Validate request body
+    const { error, value } = createVisitDetailSchema.validate(req.body);
+
+    if (error) {
+      // Custom error response
+      const errorMessages = error.details.map(detail => {
+        return {
+          field: detail.path[0],
+          message: detail.message.replace(/['"]/g, '') // Remove quotes from error messages
+        };
+      });
+
+      return res.status(422).json({
+        success: false,
+        message: 'Invalid input data',
+        errors: errorMessages
+      });
+    }
+
+    // Use the validated and sanitized data
+    const { description, quantity, unit_price, total_price } = value;
+
+    // Additional business logic validation (optional)
+    if (quantity * unit_price !== total_price) {
+      return res.status(400).json({
+        success: false,
+        message: 'Total price does not match quantity × unit price'
+      });
+    }
+
+    // Create the record
+    const newVisitDetail = await VisitDetail.create({
+      description,
+      quantity,
+      unit_price,
+      total_price
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Visit detail created successfully',
+      data: newVisitDetail
+    });
+
+  } catch (error) {
+    console.error('Server error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'An unexpected error occurred'
+    });
+  }
+};
+ * 
+ * 
+ */
+
+
+
 // const { Op } = require("sequelize");
 // const {
 //   TechnicalVisit,

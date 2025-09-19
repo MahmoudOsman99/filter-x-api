@@ -48,7 +48,7 @@ module.exports = {
       },
       current_stock: {
         type: Sequelize.INTEGER,
-        defaultValue: 0,
+        defaultValue: 1,
       },
       minimum_stock: {
         type: Sequelize.INTEGER,

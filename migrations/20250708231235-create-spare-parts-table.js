@@ -3,7 +3,7 @@
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
+  async up(queryInterface, Sequelize) {
     await queryInterface.createTable('spare_parts', {
       id: {
         type: Sequelize.INTEGER,
@@ -15,11 +15,11 @@ module.exports = {
         allowNull: false,
       },
       category: {
-        type: Sequelize.ENUM('sensor', 'pump', 'transformer', 'other'),
+        type: Sequelize.ENUM("high_pressure", "low_pressure", "four_way", "pump", "tank", "faucet", "adaptor", "other"),
         allowNull: false,
       },
-      origin_country: {
-        type: Sequelize.ENUM('china', 'taiwan', 'india'),
+      country_of_origin: {
+        type: Sequelize.ENUM('china', 'taiwan', 'india', "turky", "egypt", 'other'),
       },
       specifications: {
         type: Sequelize.TEXT,
@@ -47,9 +47,6 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      supplier_product_code: {
-        type: Sequelize.STRING(100),
-      },
       warranty_months: {
         type: Sequelize.INTEGER,
         defaultValue: 6,
@@ -69,7 +66,7 @@ module.exports = {
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface, Sequelize) {
     await queryInterface.dropTable('spare_parts');
   }
 };

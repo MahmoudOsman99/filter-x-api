@@ -58,7 +58,7 @@ const CandleType = sequelize.define(
     },
     current_stock: {
       type: DataTypes.INTEGER,
-      defaultValue: 0,
+      defaultValue: 1,
       comment: "المخزون الحالي",
     },
     minimum_stock: {

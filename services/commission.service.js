@@ -16,7 +16,7 @@ exports.calculateCommissionForVisit = catchAsync(async (visitId) => {
 
   // Example: Commission for each candle change
   const candleChangeSetting = await CommissionSetting.findOne({
-    where: { setting_key: "candle_change_commission" },
+    where: { setting_key: "candle_change" },
   });
 
   let totalCommission = 0;

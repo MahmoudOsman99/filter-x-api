@@ -2,6 +2,7 @@ const express = require("express");
 const dueInstallmentVisitsController = require("../controllers/dueInstallmentVisits.controller");
 const dueCandleVisits = require("../controllers/dueTechnicalVisits.controller");
 const authController = require("../controllers/auth.controller");
+const dueVisitsService = require("../services/technicalVisitDetails.service.js");
 const { restrictTo } = require("../middleware/permission");
 const { roles } = require("../config/roles");
 
@@ -16,6 +17,12 @@ router
   .get(
     restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
     dueCandleVisits.getDueCandleVisits
+  );
+router
+  .route("/create-candle-visits")
+  .post(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    dueVisitsService.createCandleChangeLog
   );
 
 router

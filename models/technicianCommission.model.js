@@ -41,7 +41,7 @@ const TechnicianCommission = sequelize.define(
       },
     },
     commission_type: {
-      type: DataTypes.ENUM("candle_change", "installment","visit_bonus", "special_bonus", "manual"),
+      type: DataTypes.ENUM("candle_change", 'spare_part_change', "installation", "installment_payment_collection", "visit_bonus", "special_bonus", "manual"),
       allowNull: false,
       comment: "نوع العمولة",
     },

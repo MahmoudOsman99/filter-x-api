@@ -91,7 +91,7 @@ const TechnicalVisit = sequelize.define(
       defaultValue: 0,
       comment: "المبلغ المتبقي",
     },
-    visit_notes: {
+    notes: {
       type: DataTypes.TEXT,
       comment: "ملاحظات الزيارة",
     },

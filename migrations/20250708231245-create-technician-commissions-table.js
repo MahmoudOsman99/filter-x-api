@@ -3,7 +3,7 @@
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
+  async up(queryInterface, Sequelize) {
     await queryInterface.createTable('technician_commissions', {
       id: {
         type: Sequelize.INTEGER,
@@ -16,7 +16,7 @@ module.exports = {
         references: {
           model: 'technicians',
           key: 'id',
-        }, 
+        },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
@@ -42,7 +42,7 @@ module.exports = {
         onDelete: 'SET NULL',
       },
       commission_type: {
-        type: Sequelize.ENUM('candle_change', 'installment','visit_bonus', 'special_bonus', 'manual'),
+        type: Sequelize.ENUM('candle_change', 'spare_part_change', 'installation', "installment_payment_collection", 'visit_bonus', 'special_bonus', 'manual'),
         allowNull: false,
       },
       commission_amount: {
@@ -89,7 +89,7 @@ module.exports = {
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface, Sequelize) {
     await queryInterface.dropTable('technician_commissions');
   }
 };

@@ -82,7 +82,7 @@ module.exports = {
         type: Sequelize.DECIMAL(10, 2),
         defaultValue: 0,
       },
-      visit_notes: {
+      notes: {
         type: Sequelize.TEXT,
       },
       client_feedback: {

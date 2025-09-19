@@ -95,6 +95,7 @@ const createProductSchema = Joi.object({
   minimum_stock: Joi.number().integer().min(0).default(0),
 });
 
+// Todo: Add more schemas as needed
 // مخطط إنشاء زيارة فنية
 const createTechnicalVisitSchema = Joi.object({
   client_id: Joi.number().integer().positive().required(),
@@ -106,6 +107,14 @@ const createTechnicalVisitSchema = Joi.object({
   estimated_duration: Joi.number().integer().min(15).max(480), // 15 دقيقة إلى 8 ساعات
   notes: Joi.string().max(1000),
   client_complaint: Joi.string().max(1000),
+});
+
+// A schema for visit details (used in technical visits)
+const createVisitDetailSchema = Joi.object({
+  description: Joi.string().max(1000).required(),
+  quantity: Joi.number().integer().min(1).required(),
+  unit_price: Joi.number().positive().required(),
+  total_price: Joi.number().positive().required(),
 });
 
 // مخطط إنشاء فاتورة
@@ -132,6 +141,7 @@ module.exports = {
     createProduct: createProductSchema,
     createTechnicalVisit: createTechnicalVisitSchema,
     createInvoice: createInvoiceSchema,
+    createVisitDetail: createVisitDetailSchema,
   },
 };
 

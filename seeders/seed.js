@@ -69,22 +69,40 @@ const seedDatabase = async () => {
     // Create Commission Settings
     await CommissionSetting.bulkCreate([
       {
-        setting_key: "candle_change_commission",
+        setting_key: "candle_change",
         setting_value: 15,
         description: "Commission for each candle change",
         category: "technical",
       },
       {
-        setting_key: "installation_bonus",
-        setting_value: 15,
-        description: "Bonus for every installment payment",
+        setting_key: "spare_part_change",
+        setting_value: 20,
+        description: "Commission for each spare part change",
         category: "technical",
       },
       {
-        setting_key: "technical_visit_bonus",
-        setting_value: 20,
-        description: "Bonus for technical visit ",
+        setting_key: "installment_payment_collection",
+        setting_value: 1.5,
+        description: "Commission percentage for installment collections",
+        category: "financial",
+      },
+      {
+        setting_key: "installation",
+        setting_value: 100,
+        description: "Fixed commission for installation visits",
         category: "technical",
+      },
+      {
+        setting_key: "visit_bonus",
+        setting_value: 10,
+        description: "Fixed bonus for each completed visit",
+        category: "technical",
+      },
+      {
+        setting_key: "special_bonus",
+        setting_value: 50,
+        description: "Special bonus for exceptional performance",
+        category: "general",
       },
     ]);
     console.log("Commission settings created.");
@@ -242,24 +260,86 @@ const seedDatabase = async () => {
     console.log("Candle Types created.");
 
     // Create some Spare Parts
-    const sparePart1 = await SparePart.create({
-      name: "RO Membrane",
-      description: "Reverse Osmosis Membrane",
-      purchase_price: 150,
-      selling_price: 250,
-      current_stock: 50,
-      supplier_id: supplier.id,
-      category: "other",
-    });
-    const sparePart2 = await SparePart.create({
-      name: "Faucet",
-      description: "Water Dispensing Faucet",
+    const fourWaySparePart = await SparePart.create({
+      name: "four way valve",
+      description: "Standard four way valve for water systems",
       purchase_price: 75,
-      selling_price: 120,
-      current_stock: 100,
+      selling_price: 150,
+      current_stock: 20,
       supplier_id: supplier.id,
-      category: "other",
+      category: "four_way",
+      country_of_origin: "taiwan",
+      warranty_months: 6,
     });
+    const pumpSparePart = await SparePart.create({
+      name: "Lexpure Pump",
+      description: "Lexpure Booster Pump for RO Systems",
+      purchase_price: 450,
+      selling_price: 900,
+      current_stock: 5,
+      specifications: "100 GPD, 24V",
+      supplier_id: supplier.id,
+      category: "pump",
+      country_of_origin: "india",
+      warranty_months: 12,
+     });
+     const adaptorSparePart = await SparePart.create({ 
+      name: "RO Adaptor",
+      description: "Adaptor for RO System Connections",
+      purchase_price: 125,
+      selling_price: 250,
+      current_stock: 10,
+      specifications: "24V",
+      supplier_id: supplier.id,
+      category: "adaptor",
+      country_of_origin: "turky",
+      warranty_months: 0,
+     }); 
+     const highPressureSparePart = await SparePart.create({
+      name: "High Pressure sensor",
+      description: "High Pressure sensor for RO Systems",
+      purchase_price: 75,
+      selling_price: 150,
+      current_stock: 20,
+      supplier_id: supplier.id,
+      category: "high_pressure",
+      country_of_origin: "taiwan",
+      warranty_months: 6,
+    });
+    const lowPressureSparePart = await SparePart.create({
+      name: "Low Pressure sensor",
+      description: "Low Pressure sensor for RO Systems",
+      purchase_price: 75,
+      selling_price: 150,
+      current_stock: 20,
+      supplier_id: supplier.id,
+      category: "low_pressure",
+      country_of_origin: "taiwan",
+      warranty_months: 6,
+    });
+    const tankSparePart = await SparePart.create({
+      name: "Tank Pack",
+      description: "high quality tank for water systems",
+      purchase_price: 1600,
+      selling_price: 2200,
+      current_stock: 5,
+      supplier_id: supplier.id,
+      category: "tank",
+      country_of_origin: "taiwan",
+      warranty_months: 12,
+    });
+    const faucetSparePart = await SparePart.create({
+      name: "Hand mixer faucet",
+      description: "high quality faucet for water systems",
+      purchase_price: 90,
+      selling_price: 200,
+      current_stock: 15,
+      supplier_id: supplier.id,
+      category: "faucet",
+      country_of_origin: "china",
+      warranty_months: 6,
+    });  
+
     console.log("Spare Parts created.");
 
     // Create some Products
@@ -295,7 +375,7 @@ const seedDatabase = async () => {
       visit_date: new Date(),
       visit_type: "maintenance",
       status: "completed",
-      visit_notes: "Routine maintenance and filter check.",
+      notes: "Routine maintenance and filter check.",
       responsible_employee_id: osmanUser.id,
       created_by: osmanUser.id,
     });
@@ -307,7 +387,7 @@ const seedDatabase = async () => {
       visit_date: new Date(),
       visit_type: "maintenance",
       status: "scheduled",
-      visit_notes: "Routine maintenance and filter check.",
+      notes: "Routine maintenance and filter check.",
       responsible_employee_id: osmanUser.id,
       created_by: osmanUser.id,
     });
@@ -352,12 +432,12 @@ const seedDatabase = async () => {
       {
         visit_id: technicalVisit.id,
         item_type: "spare_part",
-        item_id: sparePart1.id,
-        spare_part_id: sparePart1.id,
+        item_id: fourWaySparePart.id,
+        spare_part_id: fourWaySparePart.id,
         quantity: 1,
         unit_price: 250,
         total_price: 250,
-        item_name: sparePart1.name,
+        item_name: fourWaySparePart.name,
         last_changed_date: new Date(
           new Date().setMonth(new Date().getMonth() - 12)
         ),
@@ -386,12 +466,12 @@ const seedDatabase = async () => {
       {
         visit_id: technicalVisit2.id,
         item_type: "spare_part",
-        item_id: sparePart2.id,
-        spare_part_id: sparePart2.id,
+        item_id: highPressureSparePart.id,
+        spare_part_id: highPressureSparePart.id,
         quantity: 1,
         unit_price: 250,
         total_price: 250,
-        item_name: sparePart1.name,
+        item_name: fourWaySparePart.name,
         last_changed_date: new Date(
           new Date().setMonth(new Date().getMonth() - 4)
         ),
@@ -527,11 +607,11 @@ const seedDatabase = async () => {
       {
         invoice_id: invoice.id,
         item_type: "spare_part",
-        item_id: sparePart2.id,
+        item_id: highPressureSparePart.id,
         quantity: 1,
         unit_price: 250,
         total_price: 250,
-        item_name: sparePart2.name,
+        item_name: highPressureSparePart.name,
       },
     ]);
     console.log("Invoice Items created.");
