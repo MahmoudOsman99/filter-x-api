@@ -203,7 +203,7 @@ const seedDatabase = async () => {
     console.log("Client created.");
 
     // Create a Filter for the client
-    const filter = await Filter.create({
+    const nonRoFilter = await Filter.create({
       client_id: client.id,
       serial_number: "FX-001",
       installation_date: new Date("2023-01-01"),
@@ -220,12 +220,12 @@ const seedDatabase = async () => {
       purchase_price: 500,
       selling_price: 800,
       supplier_id: supplier.id,
-      model: "FX-7",
+      model: "FX-5",
       manufacturing_date: new Date("2023-01-01"),
       country_of_origin: "China",
     });
     // Create a Filter for the client
-    const filter2 = await Filter.create({
+    const roFilter = await Filter.create({
       client_id: client2.id,
       serial_number: "FX-002",
       installation_date: new Date(),
@@ -249,7 +249,7 @@ const seedDatabase = async () => {
 
     const clientContractDetails = await ClientContractDetails.create({
       client_id: client.id,
-      filter_id: filter.id,
+      filter_id: nonRoFilter.id,
       product_id: null,
       is_internal: true,
       notes: "Contract for Filter-X 5 Stage",
@@ -258,8 +258,38 @@ const seedDatabase = async () => {
       last_visit_date: new Date(new Date().setMonth(new Date().getMonth() - 4)),
       next_maintenance_date: new Date( new Date().setMonth(new Date().getMonth() - 1) ),
       //total purchases must be calculated from all invoices for this client
-      total_purchases: filter.selling_price,
+      total_purchases: nonRoFilter.selling_price,
     });
+    const clientContractDetails2 = await ClientContractDetails.create({
+      client_id: client.id,
+      filter_id: roFilter.id,
+      product_id: null,
+      is_internal: true,
+      notes: "Contract for Filter-X 7 Stage",
+      registration_date: new Date(),
+      // make last visit date since 4 months 
+      last_visit_date: new Date(new Date().setMonth(new Date().getMonth() - 4)),
+      next_maintenance_date: new Date( new Date().setMonth(new Date().getMonth() - 1) ),
+      //total purchases must be calculated from all invoices for this client
+      total_purchases: roFilter.selling_price,
+    });
+
+    console.log("2 Client Contract Details created.");
+
+    const clientContractDetails3 = await ClientContractDetails.create({
+      client_id: client2.id,
+      filter_id: roFilter.id,
+      product_id: null,
+      is_internal: true,
+      notes: "Contract for Filter-X 7 Stage",
+      registration_date: new Date(),
+      // make last visit date since 4 months 
+      last_visit_date: new Date(new Date().setMonth(new Date().getMonth() - 4)),
+      next_maintenance_date: new Date( new Date().setMonth(new Date().getMonth() - 1) ),
+      //total purchases must be calculated from all invoices for this client
+      total_purchases: roFilter.selling_price,
+    });
+    console.log("3 Client Contract Details created.");
 
     // Create some Candle Types
     const candleType1 = await CandleType.create({
@@ -398,7 +428,7 @@ const seedDatabase = async () => {
     const technicalVisit = await TechnicalVisit.create({
       client_id: client.id,
       technician_id: technician.id,
-      filter_id: filter.id,
+      filter_id: nonRoFilter.id,
       visit_date: new Date(),
       visit_type: "maintenance",
       status: "completed",
@@ -411,7 +441,7 @@ const seedDatabase = async () => {
     const technicalVisit2 = await TechnicalVisit.create({
       client_id: client2.id,
       technician_id: technician.id,
-      filter_id: filter2.id,
+      filter_id: roFilter.id,
       visit_date: new Date(),
       visit_type: "maintenance",
       status: "scheduled",
@@ -562,9 +592,9 @@ const seedDatabase = async () => {
     });
     const installment2 = await Installment.create({
       client_id: client2.id,
-      filter_id: filter.id,
+      filter_id: nonRoFilter.id,
       installment_type: "filter",
-      selling_price: filter.selling_price,
+      selling_price: nonRoFilter.selling_price,
       total_amount: 6500,
       down_payment: 1000,
       financed_amount: 5500,

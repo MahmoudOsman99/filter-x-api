@@ -1,58 +1,126 @@
-const { Client, Filter, Installment, TechnicalVisit, ClientRequest, VisitRating, User } = require("../models");
+const { Client, Filter, Installment, TechnicalVisit, ClientRequest, VisitRating, User, InstallmentPayment, Technician } = require("../models");
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 const ClientContractDetails = require("../models/clientContract.model");
 
 exports.getClientProfile = catchAsync(async (req, res, next) => {
-  const client = await Client.findOne({
-    where: { user_id: req.user.id },
-    include: [{ model: Filter }],
-  });
+  const user_id = req.user.id;
+  try {
+    const client = await Client.findOne({
+      where: { user_id: user_id },
+    });
 
-  if (!client) {
-    return next(new AppError("Client profile not found.", 404));
+    if (!client) {
+      return next(new AppError("Client profile not found.", 404));
+    }
+
+    // Validate user_id
+    if (!user_id || isNaN(user_id)) {
+      return next(new AppError("Invalid client ID", 400));
+    }
+    const clientContractDetails = await ClientContractDetails.findAll({
+      where: { client_id: user_id },
+      include: [
+        { model: Client, attributes: ['name', 'cardNumber', 'phone', 'phone2', 'governorate_id', 'client_grade', 'address',] },
+        // { model: Product, attributes: ['name', 'warranty_months',] },
+        { model: Filter, attributes: ['name', 'is_ro', 'stages_count', "warranty_in_months", "installation_date", "notes", "country_of_origin"] },
+      ],
+      order: [['registration_date', 'DESC']],
+    });
+    // if (!clientContractDetails) {
+    //   return next(new AppError("No client contract details found with that ID CP", 404));
+    // }
+
+
+
+    res.status(200).json({
+      status: "success",
+      data: client,
+    });
+
+  } catch (error) {
+    return next(new AppError("An error occurred while fetching client profile.", 500));
   }
-
-  res.status(200).json({
-    status: "success",
-    data: {
-      client: client,
-    },
-  });
 });
 
 exports.getClientFilters = catchAsync(async (req, res, next) => {
-  const { client_id } = req.params;
-  if (!client_id || isNaN(client_id)) {
+  const user_id = req.user.id;
+  // Validate user_id
+  if (!user_id || isNaN(user_id)) {
     return next(new AppError("Invalid client ID", 400));
   }
-  const clientContractDetails = ClientContractDetails.findAll({
-    where: { client_id: client_id },
-  });
-  if (!clientContractDetails) {
-    return next(new AppError("No client contract details found with that ID CP", 404));
-  }
-
   const client = await Client.findOne({
-    where: { user_id: client_id },
+    where: {
+      user_id: user_id
+    }
   });
-
   if (!client) {
     return next(new AppError("Client profile not found.", 404));
   }
 
-  const filters = await Filter.findAll({
-    where: { client_id: clientContractDetails.filter_id },
+  const clientContractDetails = await ClientContractDetails.findAll({
+    where: { client_id: client.id },
+    include: [
+      { model: Filter, attributes: ['name', 'is_ro', 'stages_count', "warranty_in_months", "installation_date", "notes", "country_of_origin"] },
+    ],
+    order: [['registration_date', 'DESC']],
   });
+
+  if (!clientContractDetails || clientContractDetails.length === 0) {
+    return next(new AppError("No client contract details found for this client.", 404));
+  }
+
+  // Extract filters from clientContractDetails
+  const filters = clientContractDetails.map(detail => detail.Filter).filter(filter => filter !== null);
 
   res.status(200).json({
     status: "success",
     results: filters.length,
-    data: filters,
+    data: {
+      filters: filters,
+    },
   });
+
+
+
+  // const { client_id } = req.params;
+  // if (!client_id || isNaN(client_id)) {
+  //   return next(new AppError("Invalid client ID", 400));
+  // }
+  // const clientContractDetails = ClientContractDetails.findAll({
+  //   where: { client_id: client_id },
+  // });
+  // if (!clientContractDetails) {
+  //   return next(new AppError("No client contract details found with that ID CP", 404));
+  // }
+
+  // const client = await Client.findOne({
+  //   where: { user_id: client_id },
+  // });
+
+  // if (!client) {
+  //   return next(new AppError("Client profile not found.", 404));
+  // }
+
+  // const filters = await Filter.findAll({
+  //   where: { client_id: clientContractDetails.filter_id },
+  // });
+
+  // res.status(200).json({
+  //   status: "success",
+  //   results: filters.length,
+  //   data: filters,
+  // });
+
 });
 
 exports.getClientInstallments = catchAsync(async (req, res, next) => {
+  // Validate user_id
+  if (!req.user || !req.user.id) {
+    return next(new AppError("Invalid user ID", 400));
+  }
+
+  // Find the client based on the authenticated user
   const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
@@ -63,6 +131,13 @@ exports.getClientInstallments = catchAsync(async (req, res, next) => {
 
   const installments = await Installment.findAll({
     where: { client_id: client.id },
+    include: [{
+      model: InstallmentPayment,
+      include: [ {model: Technician, attributes: ["id", "name",] } ],
+      attributes: ['payment_amount', 'payment_date', 'payment_method', "reference_number", 'notes',],
+    }, 
+  ],
+    order: [['id', 'ASC']],
   });
 
   res.status(200).json({
