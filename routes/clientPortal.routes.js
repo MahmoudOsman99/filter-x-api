@@ -18,6 +18,16 @@ router.post("/requests", clientPortalController.createClientRequest);
 router.get("/requests", clientPortalController.getClientRequests);
 router.post("/technical-visits/:visitId/rate", clientPortalController.rateTechnicalVisit);
 
+
+
+// // this route to get a specific technical visit details including its visit details
+// router.get("/technical-visits/:visitId", clientPortalController.getClientTechnicalVisitById);
+// router.get("/invoices", clientPortalController.getClientInvoices);
+// router.get("/invoices/:invoiceId", clientPortalController.getClientInvoiceById);
+// router.get("/contracts", clientPortalController.getClientContracts);
+// router.get("/contracts/:contractId", clientPortalController.getClientContractById);
+// router.get("/products", clientPortalController.getClientProducts);
+
 module.exports = router;
 
 

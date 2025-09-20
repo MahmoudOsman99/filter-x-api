@@ -13,7 +13,7 @@ const AppError = require("../utils/appError");
 
 
 exports.getAllTechnicalVisits = factory.getAll(TechnicalVisit, [
-  { model: Client },
+  { model: Client, attributes: ['name', 'cardNumber', 'phone', "phone2", 'address',] },
   { model: Filter, attributes: { exclude: ["purchase_price"] } },
   { model: Technician, attributes: ["id", "name", "phone"] },
   { model: VisitDetail },
@@ -26,7 +26,7 @@ exports.getAllTechnicalVisits = factory.getAll(TechnicalVisit, [
   { model: User, as: "CreatedBy", attributes: ["id", "full_name", "phone"] },
 ]);
 exports.getTechnicalVisit = factory.getOne(TechnicalVisit, [
-  { model: Client, attributes: ['name', 'cardNumber', 'phone', 'address',] },
+  { model: Client, attributes: ['name', 'cardNumber', 'phone', "phone2", 'address',] },
   { model: Filter, attributes: { exclude: ["purchase_price"] } },
   { model: Technician, attributes: ["id", "name", "phone",] },
   { model: VisitDetail },
@@ -45,10 +45,10 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
   if (!client_id || !filter_id || !technician_id || !visit_date || !visit_type) {
     return next(new AppError("Missing required fields", 400));
   }
-  if (!["installation", "maintenance", "repair"].includes(visit_type)) {
+  if (!["installation", "inspection", "maintenance", "repair"].includes(visit_type)) {
     return next(new AppError("Invalid visit type", 400));
   }
-  if (status && !["scheduled", "completed", "canceled"].includes(status)) {
+  if (status && !["scheduled", "completed", "in_progress", "canceled"].includes(status)) {
     return next(new AppError("Invalid status value", 400));
   }
   if (tds && (isNaN(tds) || tds < 0)) {
@@ -82,18 +82,124 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
     }
     totalVisitCost += parseFloat(detail.total_price);
   });
-  req.body.total_cost = totalVisitCost;
-  req.body.remaining_amount = totalVisitCost - (req.body.amount_paid || 0);
+  if (totalVisitCost > 0) {
+    req.body.total_cost = totalVisitCost;
+    req.body.remaining_amount = totalVisitCost - (req.body.amount_paid || 0);
+  }
+  // check if filter needs maintenance after this visit
+  const filter = await Filter.findByPk(filter_id);
+  if (!filter) {
+    return next(new AppError("No filter found with that ID", 404));
+  }
+  const client = await Client.findByPk(client_id);
+  if (!client) {
+    return next(new AppError("No client found with that ID", 404));
+  }
+  const technician = await Technician.findByPk(technician_id);
+  if (!technician) {
+    return next(new AppError("No technician found with that ID", 404));
+  }
+
+
+  // Create the technical visit
   const newVisit = await TechnicalVisit.create(req.body);
   // If there are visit details, create them and associate with the visit
   if (req.body.visitDetails && req.body.visitDetails.length > 0) {
-    await technicalServices.createVisitDetail(newVisit.id, req.body.visitDetails || []);
+    await technicalServices.createCandleChangeLog(newVisit.id, req.body.visitDetails || []);
   }
+  // // check if filter needs maintenance after this visit
+  // const filter = await Filter.findByPk(filter_id);
+  // console.log(filter);
+  // return ;
+
+  // Update filter's last_maintenance_date and next_maintenance_date based on visit_type
+  if (filter) {
+    if (visit_type === "maintenance") {
+      filter.last_maintenance_date = visit_date;
+      // Assuming maintenance is needed every 3 months
+      const nextMaintenance = new Date(visit_date);
+      nextMaintenance.setMonth(nextMaintenance.getMonth() + 3);
+      filter.next_maintenance_date = nextMaintenance;
+      await filter.save();
+    } else if (visit_type === "installation") {
+      filter.installation_date = visit_date;
+      // Set next maintenance date 3 months after installation
+      const nextMaintenance = new Date(visit_date);
+      nextMaintenance.setMonth(nextMaintenance.getMonth() + 3);
+      filter.next_maintenance_date = nextMaintenance;
+      await filter.save();
+    }
+  }
+
+  // Send response
 
   res.status(201).json({
     status: "success",
     data: newVisit,
   });
 });
-exports.updateTechnicalVisit = factory.updateOne(TechnicalVisit);
+// exports.updateTechnicalVisit = factory.updateOne(TechnicalVisit);
+exports.updateTechnicalVisit = catchAsync(async (req, res, next) => {
+  const visitId = req.params.id;
+  const visit = await TechnicalVisit.findByPk(visitId);
+  if (!visit) {
+    return next(new AppError("No technical visit found with that ID", 404));
+  }
+
+  const { client_id, filter_id, technician_id, visit_date, visit_type, status, tds, ph, total_cost, amount_paid, remaining_amount, notes } = req.body;
+
+  // Basic validation
+  if (visit_type && !["installation", "maintenance", "repair"].includes(visit_type)) {
+    return next(new AppError("Invalid visit type", 400));
+  }
+  if (status && !["scheduled", "completed", "canceled"].includes(status)) {
+    return next(new AppError("Invalid status value", 400));
+  }
+  if (tds && (isNaN(tds) || tds < 0)) {
+    return next(new AppError("Invalid TDS value", 400));
+  }
+  if (ph && (isNaN(ph) || ph < 0 || ph > 14)) {
+    return next(new AppError("Invalid pH value", 400));
+  }
+  if (total_cost && (isNaN(total_cost) || total_cost < 0)) {
+    return next(new AppError("Invalid total cost", 400));
+  }
+  if (amount_paid && (isNaN(amount_paid) || amount_paid < 0)) {
+    return next(new AppError("Invalid amount paid", 400));
+  }
+  if (remaining_amount && (isNaN(remaining_amount) || remaining_amount < 0)) {
+    return next(new AppError("Invalid remaining amount", 400));
+  }
+  if (visit_date && isNaN(Date.parse(visit_date))) {
+    return next(new AppError("Invalid date format", 400));
+  }
+
+  // If the user is logged in, set the created_by field to the user's ID
+  if (req.user) {
+    req.body.created_by = req.user.id;
+  }
+  var totalVisitCost = 0;
+  (req.body.visitDetails || []).forEach(detail => {
+    if (!detail.description || !detail.total_price || isNaN(detail.total_price) || detail.total_price < 0) {
+      return next(new AppError("Invalid visit detail entry", 400));
+    }
+    totalVisitCost += parseFloat(detail.total_price);
+  });
+  if (totalVisitCost > 0) {
+    req.body.total_cost = totalVisitCost;
+    req.body.remaining_amount = totalVisitCost - (req.body.amount_paid || visit.amount_paid || 0);
+  }
+
+  await visit.update(req.body);
+
+  // If there are visit details, create them and associate with the visit
+  if (req.body.visitDetails && req.body.visitDetails.length > 0) {
+    await technicalServices.createVisitDetail(visit.id, req.body.visitDetails || []);
+  }
+
+  res.status(200).json({
+    status: "success",
+    data: visit,
+  });
+});
 exports.deleteTechnicalVisit = factory.deleteOne(TechnicalVisit);

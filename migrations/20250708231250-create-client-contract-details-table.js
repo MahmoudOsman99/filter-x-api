@@ -17,7 +17,6 @@ module.exports = {
         client_id: {
           type: DataTypes.INTEGER,
           allowNull: false,
-          defaultValue: 1,
           comment: "This for client id",
           references: {
             model: "clients", // Reference table name
@@ -26,8 +25,6 @@ module.exports = {
         },
         product_id: {
           type: DataTypes.INTEGER,
-          allowNull: false,
-          defaultValue: 1,
           comment: "This for every product that client is contracted for",
           references: {
             model: "products", // Reference table name
@@ -36,8 +33,6 @@ module.exports = {
         },
         filter_id: {
           type: DataTypes.INTEGER,
-          allowNull: false,
-          defaultValue: 1,
           comment:
             "This for every filter that client is registered for technical visit",
           references: {

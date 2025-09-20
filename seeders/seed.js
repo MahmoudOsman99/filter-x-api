@@ -26,6 +26,7 @@ const {
 const bcrypt = require("bcryptjs");
 const { roles } = require("../config/roles");
 const { date } = require("joi");
+const ClientContractDetails = require("../models/clientContract.model");
 
 const seedDatabase = async () => {
   try {
@@ -148,11 +149,23 @@ const seedDatabase = async () => {
     });
     console.log("Technician 2 created.");
 
+    // Create an Employee (linked to a User)
+    const employeeUser = await User.create({
+      full_name: "Employee Ahmed",
+      username: "emp1",
+      email: "ahmed@filterx.com",
+      password_hash: await bcrypt.hash("ahmed123", 10), // Corrected field name
+      phone: "01011234567",
+      role: roles.EMPLOYEE,
+      is_active: true,
+    });
+    console.log("Employee Ahmed created.");
+
     // Create a Client (linked to a User)
     const clientUser = await User.create({
       full_name: "first client",
       username: "clientA",
-      email: "clientA@example.com",
+      email: "clientA@filterx.com",
       password_hash: await bcrypt.hash("client123", 10), // Corrected field name
       phone: "0111234567",
       role: roles.CLIENT,
@@ -161,7 +174,7 @@ const seedDatabase = async () => {
     const clientUser2 = await User.create({
       full_name: "Second client",
       username: "clientB",
-      email: "clientB@example.com",
+      email: "clientB@filterx.com",
       password_hash: await bcrypt.hash("client123", 10), // Corrected field name
       phone: "0111234567",
       role: roles.CLIENT,
@@ -233,6 +246,20 @@ const seedDatabase = async () => {
       country_of_origin: "turky",
     });
     console.log("2 Filter created.");
+
+    const clientContractDetails = await ClientContractDetails.create({
+      client_id: client.id,
+      filter_id: filter.id,
+      product_id: null,
+      is_internal: true,
+      notes: "Contract for Filter-X 5 Stage",
+      registration_date: new Date(),
+      // make last visit date since 4 months 
+      last_visit_date: new Date(new Date().setMonth(new Date().getMonth() - 4)),
+      next_maintenance_date: new Date( new Date().setMonth(new Date().getMonth() - 1) ),
+      //total purchases must be calculated from all invoices for this client
+      total_purchases: filter.selling_price,
+    });
 
     // Create some Candle Types
     const candleType1 = await CandleType.create({
@@ -376,8 +403,9 @@ const seedDatabase = async () => {
       visit_type: "maintenance",
       status: "completed",
       notes: "Routine maintenance and filter check.",
-      responsible_employee_id: osmanUser.id,
-      created_by: osmanUser.id,
+      responsible_employee_id: employeeUser.id,
+      
+      created_by: employeeUser.id,
     });
     // Create a Technical Visit
     const technicalVisit2 = await TechnicalVisit.create({
@@ -388,8 +416,8 @@ const seedDatabase = async () => {
       visit_type: "maintenance",
       status: "scheduled",
       notes: "Routine maintenance and filter check.",
-      responsible_employee_id: osmanUser.id,
-      created_by: osmanUser.id,
+      responsible_employee_id: employeeUser.id,
+      created_by: employeeUser.id,
     });
     console.log("Technical Visit 2 created.");
 
@@ -510,7 +538,7 @@ const seedDatabase = async () => {
         new Date().setMonth(new Date().getMonth() - 5)
       ),
       description: "Bonus for completing maintenance visit",
-      created_by: osmanUser.id,
+      created_by: employeeUser.id,
     });
     console.log("Technician Commission created.");
 
@@ -530,7 +558,7 @@ const seedDatabase = async () => {
       start_date: new Date(),
       end_date: new Date(new Date().setMonth(new Date().getMonth() + 4)),
       status: "active",
-      created_by: osmanUser.id,
+      created_by: employeeUser.id,
     });
     const installment2 = await Installment.create({
       client_id: client2.id,
@@ -548,7 +576,7 @@ const seedDatabase = async () => {
       start_date: new Date(),
       end_date: new Date(new Date().setMonth(new Date().getMonth() + 10)),
       status: "active",
-      created_by: osmanUser.id,
+      created_by: employeeUser.id,
     });
     console.log("Installment 2 for filter created.");
 
@@ -559,7 +587,7 @@ const seedDatabase = async () => {
       payment_date: new Date(),
       payment_method: "cash",
       reference_number: "PAY-001",
-      user_id: osmanUser.id,
+      user_id: employeeUser.id,
       collector_id: technician.id,
     });
     console.log("Installment Payment created.");
@@ -575,7 +603,7 @@ const seedDatabase = async () => {
       payment_method: "bank_transfer",
       reference_number: "instapay",
       notes: "instapay transfer",
-      user_id: osmanUser.id,
+      user_id: employeeUser.id,
       collector_id: technician2.id,
     });
     console.log("Installment Payment 2 for installment 2 created.");
@@ -588,7 +616,7 @@ const seedDatabase = async () => {
       subtotal: 270,
       total_amount: 270,
       status: "paid",
-      created_by: osmanUser.id,
+      created_by: employeeUser.id,
       technical_visit_id: technicalVisit.id,
     });
     console.log("Invoice created.");
@@ -628,7 +656,7 @@ const seedDatabase = async () => {
       status: "completed",
       collected_amount: 300,
       commission_amount: 20,
-      created_by: osmanUser.id,
+      created_by: employeeUser.id,
     });
     console.log("Daily Assignment created.");
 

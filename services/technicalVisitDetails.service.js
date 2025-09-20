@@ -18,13 +18,13 @@ exports.createCandleChangeLog = catchAsync(async (req, res, next) => {
   const { client_id, filter_id, candle_id, spare_part_id, technical_visit_id, technician_id, item_type, last_changed_date, next_replace_date } = req.body;
   console.log(req.body); // تحقق من البيانات الواردة في 
   if (!client_id || !filter_id || !candle_id || !technical_visit_id || !technician_id || !item_type) {
-    return next(new AppError("جميع الحقول مطلوبة", 400));
+    return next(new AppError("Please enter all data", 400));
   }
   if (item_type !== "candle" && item_type !== "spare_part") {
-    return next(new AppError("نوع العنصر غير صالح", 400));
+    return next(new AppError("The item (candel or spare part) is invalide", 400));
   }
   const transaction = await sequelize.transaction();
-  var technical_visit = await TechnicalVisit.findByPk(technical_visit_id); // تأكد من أن الزيارة الفنية موجودة
+  // var technical_visit = await TechnicalVisit.findByPk(technical_visit_id); // تأكد من أن الزيارة الفنية موجودة
   var client = await Client.findByPk(client_id); // تأكد من أن العميل موجود
   var candle = await CandleType.findByPk(candle_id); // تأكد من أن الشمعة موجودة
   var spare_part = await SparePart.findByPk(spare_part_id); // تأكد من أن القطعة الغيار موجودة

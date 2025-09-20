@@ -16,7 +16,6 @@ const ClientContractDetails = sequelize.define(
     client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      defaultValue: 1,
       comment: "This for client id",
       references: {
         model: Client,
@@ -25,8 +24,6 @@ const ClientContractDetails = sequelize.define(
     },
     product_id: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 1,
       comment: "This for every product that client is contracted for",
       references: {
         model: Product,
@@ -35,8 +32,6 @@ const ClientContractDetails = sequelize.define(
     },
     filter_id: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 1,
       comment: "This for every filter that client is registered for technical visit",
       references: {
         model: Filter,
@@ -84,6 +79,14 @@ const ClientContractDetails = sequelize.define(
       defaultValue: DataTypes.NOW,
       onUpdate: DataTypes.NOW,
     },
+    created_by: {
+      type: DataTypes.INTEGER,
+      comment: "ID of the user who created this record",
+    },
+    updated_by: {
+      type: DataTypes.INTEGER,
+      comment: "ID of the user who last updated this record",
+    },
   },
   {
     tableName: "client_contract_details",
@@ -96,9 +99,13 @@ const ClientContractDetails = sequelize.define(
   }
 );
 
-Client.belongsTo(Client, { foreignKey: "client_id" });
-Client.belongsTo(Product, { foreignKey: "product_id" });
-Client.belongsTo(Filter, { foreignKey: "filter_id" });
+ClientContractDetails.belongsTo(Client, { foreignKey: "client_id" });
+ClientContractDetails.belongsTo(Product, { foreignKey: "product_id" });
+// ClientContractDetails.hasMany(Product, { foreignKey: "product_id" });
+ClientContractDetails.belongsTo(Filter, { foreignKey: "filter_id" });
+// ClientContractDetails.hasMany(Filter, { foreignKey: "filter_id" });
+
+ClientContractDetails.sync(); // تأكد من إنشاء الجدول في قاعدة البيانات
 
 module.exports = ClientContractDetails;
 

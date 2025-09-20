@@ -1,6 +1,7 @@
 const { Client, Filter, Installment, TechnicalVisit, ClientRequest, VisitRating, User } = require("../models");
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
+const ClientContractDetails = require("../models/clientContract.model");
 
 exports.getClientProfile = catchAsync(async (req, res, next) => {
   const client = await Client.findOne({
@@ -21,8 +22,19 @@ exports.getClientProfile = catchAsync(async (req, res, next) => {
 });
 
 exports.getClientFilters = catchAsync(async (req, res, next) => {
+  const { client_id } = req.params;
+  if (!client_id || isNaN(client_id)) {
+    return next(new AppError("Invalid client ID", 400));
+  }
+  const clientContractDetails = ClientContractDetails.findAll({
+    where: { client_id: client_id },
+  });
+  if (!clientContractDetails) {
+    return next(new AppError("No client contract details found with that ID CP", 404));
+  }
+
   const client = await Client.findOne({
-    where: { user_id: req.user.id },
+    where: { user_id: client_id },
   });
 
   if (!client) {
@@ -30,15 +42,13 @@ exports.getClientFilters = catchAsync(async (req, res, next) => {
   }
 
   const filters = await Filter.findAll({
-    where: { client_id: client.id },
+    where: { client_id: clientContractDetails.filter_id },
   });
 
   res.status(200).json({
     status: "success",
     results: filters.length,
-    data: {
-      filters,
-    },
+    data: filters,
   });
 });
 
@@ -147,6 +157,23 @@ exports.getClientRequests = catchAsync(async (req, res, next) => {
 exports.rateTechnicalVisit = catchAsync(async (req, res, next) => {
   const { visitId } = req.params;
   const { overall_rating, punctuality_rating, professionalism_rating, work_quality_rating, communication_rating, client_comments, would_recommend, is_anonymous } = req.body;
+  if (!overall_rating || overall_rating < 1 || overall_rating > 5) {
+    return next(new AppError("Overall rating is required and must be between 1 and 5.", 400));
+  }
+  if (punctuality_rating && (punctuality_rating < 1 || punctuality_rating > 5)) {
+    return next(new AppError("Punctuality rating must be between 1 and 5.", 400));
+  }
+  if (professionalism_rating && (professionalism_rating < 1 || professionalism_rating > 5)) {
+    return next(new AppError("Professionalism rating must be between 1 and 5.", 400));
+  }
+  if (work_quality_rating && (work_quality_rating < 1 || work_quality_rating > 5)) {
+    return next(new AppError("Work quality rating must be between 1 and 5.", 400));
+  }
+  if (communication_rating && (communication_rating < 1 || communication_rating > 5)) {
+    return next(new AppError("Communication rating must be between 1 and 5.", 400));
+  }
+
+  // Find the client based on the authenticated user
 
   const client = await Client.findOne({
     where: { user_id: req.user.id },

@@ -12,18 +12,27 @@ const {
   SparePart, // تأكد من استيراد Governorate إذا لم يكن مستوردًا بالفعل
 } = require("../models"); // تأكد من أن المسار صحيح لاستيراد النماذج الخاصة بك
 const catchAsync = require("../utils/catchAsync");
+const AppError = require("../utils/appError");
 
+// جلب الزيارات المستحقة للشمعات
 exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
-  const { Client_id: client_id, days_ahead = 0, governorate_id } = req.body;
+  const { client_id, days_ahead = 0, governorate_id } = req.body;
 
   var today = new Date();
   today.setHours(23, 59, 59, 999); // لضمان المقارنة بالتاريخ فقط (بداية اليوم)
+  if (days_ahead || days_ahead != 0) {
+    console.log(`days_ahead: ${days_ahead}`);
+    const futureDate = new Date(today);
+    futureDate.setDate(today.getDate() + days_ahead);
+    today = futureDate;
+    console.log(`futureDate: ${futureDate}`);
+  }
 
   try {
     let ClientInclude = {
       model: Client,
       as: "Client",
-      attributes: ["id", "cardNumber", "name", "phone", "address"],
+      attributes: ["id", "cardNumber", "name", "phone", "phone2", "client_grade", "address"],
       required: true,
       include: {
         model: Governorate,
@@ -41,13 +50,13 @@ exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
       ClientInclude.include.where = { id: governorate_id };
       ClientInclude.include.required = true;
     }
-    if (days_ahead || days_ahead != 0) {
-      // console.log(days_ahead);
-      const futureDate = new Date(today);
-      futureDate.setDate(today.getDate() + days_ahead);
-      today = futureDate;
-      // console.log(futureDate);
-    }
+    // if (days_ahead || days_ahead != 0) {
+    //   // console.log(days_ahead);
+    //   const futureDate = new Date(today);
+    //   futureDate.setDate(today.getDate() + days_ahead);
+    //   today = futureDate;
+    //   // console.log(futureDate);
+    // }
 
     const results = await VisitDetail.findAll({
       where: {
@@ -61,7 +70,7 @@ exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
         {
           model: TechnicalVisit,
           as: "TechnicalVisit", // يجب أن يتطابق هذا مع الـ alias في VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id", as: "TechnicalVisit" });
-          attributes: ["id", "visit_date", "visit_notes"],
+          attributes: ["id", "visit_date", "notes"],
           required: true,
           include: [ClientInclude],
         },
@@ -99,7 +108,7 @@ exports.getDueCandleVisits = catchAsync(async (req, res, next) => {
       raw: true, // احتفظ بها false إذا كنت تريد الوصول إلى البيانات المتضمنة ككائنات Sequelize
       nest: true, // احتفظ بها true لتنظيم البيانات المتضمنة في كائنات متداخلة
     });
-    console.log(results);
+    console.log(results.length);
     res.status(200).json({
       count: results.length,
       data: results,
@@ -115,12 +124,19 @@ exports.getDoneCandleVisits = catchAsync(async (req, res, next) => {
 
   var today = new Date();
   today.setHours(23, 59, 59, 999); // لضمان المقارنة بالتاريخ فقط (بداية اليوم)
+  if (days_ahead || days_ahead != 0) {
+    // console.log(days_ahead);
+    const futureDate = new Date(today);
+    futureDate.setDate(today.getDate() + days_ahead);
+    today = futureDate;
+    // console.log(futureDate);
+  }
 
   try {
     let clientInclude = {
       model: Client,
       as: "Client",
-      attributes: ["id", "name", "phone", "address"],
+      attributes: ["id", "cardNumber", "name", "phone", "phone2", "client_grade", "address"],
       required: true,
       include: {
         model: Governorate,
@@ -138,13 +154,13 @@ exports.getDoneCandleVisits = catchAsync(async (req, res, next) => {
       clientInclude.include.where = { id: governorate_id };
       clientInclude.include.required = true;
     }
-    if (days_ahead || days_ahead != 0) {
-      // console.log(days_ahead);
-      const futureDate = new Date(today);
-      futureDate.setDate(today.getDate() + days_ahead);
-      today = futureDate;
-      // console.log(futureDate);
-    }
+    // if (days_ahead || days_ahead != 0) {
+    //   // console.log(days_ahead);
+    //   const futureDate = new Date(today);
+    //   futureDate.setDate(today.getDate() + days_ahead);
+    //   today = futureDate;
+    //   // console.log(futureDate);
+    // }
 
     const results = await VisitDetail.findAll({
       where: {
@@ -158,7 +174,7 @@ exports.getDoneCandleVisits = catchAsync(async (req, res, next) => {
         {
           model: TechnicalVisit,
           as: "TechnicalVisit", // يجب أن يتطابق هذا مع الـ alias في VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id", as: "TechnicalVisit" });
-          attributes: ["id", "visit_date", "visit_notes"],
+          attributes: ["id", "visit_date", "notes"],
           required: true,
           include: [clientInclude],
         },
@@ -196,13 +212,13 @@ exports.getDoneCandleVisits = catchAsync(async (req, res, next) => {
       raw: true, // احتفظ بها false إذا كنت تريد الوصول إلى البيانات المتضمنة ككائنات Sequelize
       nest: true, // احتفظ بها true لتنظيم البيانات المتضمنة في كائنات متداخلة
     });
-    console.log(results);
+    console.log(results.length);
     res.status(200).json({
       count: results.length,
       data: results,
     });
   } catch (error) {
     console.error("Error in getDueCandleVisits (Sequelize):", error);
-    throw new AppError("خطأ في الحصول على الزيارات المستحقة للشمعات", 500);
+    throw new AppError("Error while get the reuired visits for candles", 500);
   }
 });
