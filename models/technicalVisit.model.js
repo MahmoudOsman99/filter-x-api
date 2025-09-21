@@ -77,17 +77,27 @@ const TechnicalVisit = sequelize.define(
       comment: "نسبة الحموضة بعد الصيانة",
     },
     total_cost: {
-      type: DataTypes.DECIMAL(6, 2),
+      type: DataTypes.DECIMAL(10, 2),
       defaultValue: 0,
       comment: "إجمالي التكلفة",
     },
-    amount_paid: {
-      type: DataTypes.DECIMAL(6, 2),
+     discount_amount: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "Discount on the total cost",
+    },
+    remaining_after_discount: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "المبلغ المتبقي بعد الخصم",
+    },
+    paid_amount: {
+      type: DataTypes.DECIMAL(10, 2),
       defaultValue: 0,
       comment: "المبلغ المدفوع",
     },
     remaining_amount: {
-      type: DataTypes.DECIMAL(6, 2),
+      type: DataTypes.DECIMAL(10, 2),
       defaultValue: 0,
       comment: "المبلغ المتبقي",
     },

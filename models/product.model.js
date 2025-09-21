@@ -20,6 +20,7 @@ const Product = sequelize.define(
       type: DataTypes.ENUM(
         "filter",
         "candle",
+        "dispenser",
         "spare_part",
         "accessory",
         "chemical"

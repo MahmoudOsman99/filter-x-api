@@ -1,4 +1,4 @@
-const { Client, Filter, Installment, TechnicalVisit, ClientRequest, VisitRating, User, InstallmentPayment, Technician } = require("../models");
+const { Client, Filter, Product, Installment, TechnicalVisit, ClientRequest, VisitRating, User, InstallmentPayment, Technician, VisitDetail } = require("../models");
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 const ClientContractDetails = require("../models/clientContract.model");
@@ -19,10 +19,10 @@ exports.getClientProfile = catchAsync(async (req, res, next) => {
       return next(new AppError("Invalid client ID", 400));
     }
     const clientContractDetails = await ClientContractDetails.findAll({
-      where: { client_id: user_id },
+      where: { client_id: client.id },
       include: [
         { model: Client, attributes: ['name', 'cardNumber', 'phone', 'phone2', 'governorate_id', 'client_grade', 'address',] },
-        // { model: Product, attributes: ['name', 'warranty_months',] },
+        { model: Product, attributes: ['name', "category", 'warranty_months',] },
         { model: Filter, attributes: ['name', 'is_ro', 'stages_count', "warranty_in_months", "installation_date", "notes", "country_of_origin"] },
       ],
       order: [['registration_date', 'DESC']],
@@ -35,7 +35,9 @@ exports.getClientProfile = catchAsync(async (req, res, next) => {
 
     res.status(200).json({
       status: "success",
-      data: client,
+      data: {
+        client: clientContractDetails,
+      },
     });
 
   } catch (error) {
@@ -133,10 +135,10 @@ exports.getClientInstallments = catchAsync(async (req, res, next) => {
     where: { client_id: client.id },
     include: [{
       model: InstallmentPayment,
-      include: [ {model: Technician, attributes: ["id", "name",] } ],
+      include: [{ model: Technician, attributes: ["id", "name",] }],
       attributes: ['payment_amount', 'payment_date', 'payment_method', "reference_number", 'notes',],
-    }, 
-  ],
+    },
+    ],
     order: [['id', 'ASC']],
   });
 
@@ -160,7 +162,12 @@ exports.getClientTechnicalVisits = catchAsync(async (req, res, next) => {
 
   const visits = await TechnicalVisit.findAll({
     where: { client_id: client.id },
-    include: [{ model: User, as: "ResponsibleEmployee" }],
+    include: [
+      { model: User, as: "ResponsibleEmployee", attributes: ['full_name'] },
+      { model: Technician, attributes: ['name'] },
+      { model: VisitRating, attributes: ['overall_rating', 'client_comments'] },
+      { model: VisitDetail, }
+    ],
   });
 
   res.status(200).json({

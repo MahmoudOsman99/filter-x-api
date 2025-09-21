@@ -19,6 +19,7 @@ module.exports = {
           'filter',
           'candle',
           'spare_part',
+          'dispenser',
           'accessory',
           'chemical'
         ),

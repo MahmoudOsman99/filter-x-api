@@ -109,4 +109,3 @@ ClientContractDetails.sync(); // تأكد من إنشاء الجدول في قا
 
 module.exports = ClientContractDetails;
 
-

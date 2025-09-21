@@ -3,7 +3,7 @@
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
+  async up(queryInterface, Sequelize) {
     await queryInterface.createTable('technical_visits', {
       id: {
         type: Sequelize.INTEGER,
@@ -66,15 +66,26 @@ module.exports = {
       },
       tds: {
         type: Sequelize.DECIMAL(6, 2),
+
       },
       ph: {
         type: Sequelize.DECIMAL(4, 2),
+        defaultValue: 7.1
       },
       total_cost: {
         type: Sequelize.DECIMAL(10, 2),
         defaultValue: 0,
       },
-      amount_paid: {
+      discount_amount: {
+        type: Sequelize.DECIMAL(10, 2),
+        defaultValue: 0,
+      },
+      remaining_after_discount: {
+        type: Sequelize.DECIMAL(10, 2),
+        defaultValue: 0,
+        comment: "المبلغ المتبقي بعد الخصم",
+      },
+      paid_amount: {
         type: Sequelize.DECIMAL(10, 2),
         defaultValue: 0,
       },
@@ -124,7 +135,7 @@ module.exports = {
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface, Sequelize) {
     await queryInterface.dropTable('technical_visits');
   }
 };

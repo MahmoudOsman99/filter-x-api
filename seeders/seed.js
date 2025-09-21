@@ -6,6 +6,8 @@ const {
   CommissionSetting,
   Technician,
   Client,
+  // ClientContractDetails,
+  // ClientContractDetails,
   Filter,
   CandleType,
   SparePart,
@@ -26,7 +28,7 @@ const {
 const bcrypt = require("bcryptjs");
 const { roles } = require("../config/roles");
 const { date } = require("joi");
-const ClientContractDetails = require("../models/clientContract.model");
+const ClientContractDetails = require('../models/clientContract.model');
 
 const seedDatabase = async () => {
   try {
@@ -291,6 +293,32 @@ const seedDatabase = async () => {
     });
     console.log("3 Client Contract Details created.");
 
+    // add product to a client contract details
+    const product = await Product.create({
+      name: "Water Cooler Dispenser",
+      client_id: client.id,
+      description: "Hot and Cold Water Dispenser",
+      category: "dispenser",
+      selling_price: 5500,
+      purchase_price: 4000,
+      current_stock: 3,
+      minimum_stock: 1,
+      supplier_id: supplier.id,
+      sku: "WCD-001",
+    });
+
+    clientContractDetails.product_id = product.id;
+    await clientContractDetails.save();
+    console.log("Product created and linked to Client Contract Details.");
+
+    // // Create another Employee (linked to a User)
+    // const employeeUser2 = await User.create({
+    //   full_name: "Employee Sara",
+    //   username: "emp2",
+    //   email: "sara@filterx.com",
+
+    // });
+
     // Create some Candle Types
     const candleType1 = await CandleType.create({
       name: "PP Sediment Filter",
@@ -429,6 +457,9 @@ const seedDatabase = async () => {
       client_id: client.id,
       technician_id: technician.id,
       filter_id: nonRoFilter.id,
+      total_cost: 2550,
+      discount_amount: 50,
+      paid_amount: 1000,
       visit_date: new Date(),
       visit_type: "maintenance",
       status: "completed",
@@ -437,12 +468,21 @@ const seedDatabase = async () => {
       
       created_by: employeeUser.id,
     });
+    console.log("Technical Visit 1 created.");
+
     // Create a Technical Visit
     const technicalVisit2 = await TechnicalVisit.create({
       client_id: client2.id,
       technician_id: technician.id,
       filter_id: roFilter.id,
       visit_date: new Date(),
+      total_cost: 500,
+      discount_amount: 50,
+      paid_amount: 400,
+      remaining_afterdiscount: 450,
+      // remaining_amount: 0,
+      tds: 150,
+      ph: 7.5,  
       visit_type: "maintenance",
       status: "scheduled",
       notes: "Routine maintenance and filter check.",

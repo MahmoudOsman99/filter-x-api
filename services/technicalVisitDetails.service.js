@@ -15,6 +15,9 @@ const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 
 exports.createCandleChangeLog = catchAsync(async (req, res, next) => {
+  // if(!req.body.visitDetails){
+  //   return next(new AppError("VisitDetail model is not defined", 500));
+  // }
   const { client_id, filter_id, candle_id, spare_part_id, technical_visit_id, technician_id, item_type, last_changed_date, next_replace_date } = req.body;
   console.log(req.body); // تحقق من البيانات الواردة في 
   if (!client_id || !filter_id || !candle_id || !technical_visit_id || !technician_id || !item_type) {
