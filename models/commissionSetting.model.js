@@ -13,7 +13,7 @@ const CommissionSetting = sequelize.define(
     setting_key: {
       type: DataTypes.STRING(100),
       allowNull: false,
-      unique: true,
+      // unique: true,
       comment: "مفتاح الإعداد",
     },
     setting_value: {

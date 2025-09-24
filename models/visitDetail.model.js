@@ -5,6 +5,8 @@ const TechnicalVisit = require("./technicalVisit.model");
 const CandleType = require("./candleType.model");
 const SparePart = require("./sparePart.model");
 const Product = require("./product.model");
+const Client = require("./client.model");
+const Filter = require("./filter.model");
 
 const VisitDetail = sequelize.define(
   "VisitDetail",
@@ -23,6 +25,23 @@ const VisitDetail = sequelize.define(
         key: "id",
       },
       onDelete: "CASCADE",
+    },
+     client_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف العميل",
+      allowNull: false,
+      references: {
+        model: Client,
+        key: "id",
+      },
+    },
+     filter_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الفلتر",
+      references: {
+        model: Filter,
+        key: "id",
+      },
     },
     item_type: {
       type: DataTypes.ENUM("candle", "spare_part", "service", "payment"),
@@ -118,7 +137,10 @@ const VisitDetail = sequelize.define(
 VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
 VisitDetail.belongsTo(CandleType, { foreignKey: "candle_type_id",});
 VisitDetail.belongsTo(SparePart, { foreignKey: "spare_part_id" });
-VisitDetail.belongsTo(Product, { foreignKey: "product_id" });
+// VisitDetail.belongsTo(Product, { foreignKey: "product_id" });
+
+VisitDetail.belongsTo(Filter, { foreignKey: "filter_id" });
+VisitDetail.belongsTo(Client, { foreignKey: "client_id" });
 // console.log("TechnicalVisit type:", typeof TechnicalVisit, TechnicalVisit.name, TechnicalVisit.prototype instanceof require("sequelize").Model);
 // كرر هذا لكل نموذج مستورد
 

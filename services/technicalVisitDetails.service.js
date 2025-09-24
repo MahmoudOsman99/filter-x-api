@@ -14,20 +14,22 @@ const {
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 
-exports.createCandleChangeLog = catchAsync(async (req, res, next) => {
+exports.createCandleChangeLog = catchAsync(async (visit_id, details, transaction) => {
   // if(!req.body.visitDetails){
   //   return next(new AppError("VisitDetail model is not defined", 500));
   // }
-  const { client_id, filter_id, candle_id, spare_part_id, technical_visit_id, technician_id, item_type, last_changed_date, next_replace_date } = req.body;
-  console.log(req.body); // تحقق من البيانات الواردة في 
-  if (!client_id || !filter_id || !candle_id || !technical_visit_id || !technician_id || !item_type) {
-    return next(new AppError("Please enter all data", 400));
+  const { client_id, filter_id, candle_id, spare_part_id, technician_id, item_type, last_changed_date, next_replace_date } = details;
+  // console.log(req.body); // تحقق من البيانات الواردة في 
+  if (!client_id || !filter_id || !candle_id || !technician_id || !item_type) {
+    // return next(new AppError("Please enter all data", 400));
+    throw new Error("Please enter all data");
   }
   if (item_type !== "candle" && item_type !== "spare_part") {
-    return next(new AppError("The item (candel or spare part) is invalide", 400));
+    // return next(new AppError("The item (candel or spare part) is invalide", 400));
+    throw new Error("The item (candel or spare part) is invalide");
   }
-  const transaction = await sequelize.transaction();
-  // var technical_visit = await TechnicalVisit.findByPk(technical_visit_id); // تأكد من أن الزيارة الفنية موجودة
+  // const transaction = await sequelize.transaction();
+  // var technical_visit = await TechnicalVisit.findByPk(visit_id); // تأكد من أن الزيارة الفنية موجودة
   var client = await Client.findByPk(client_id); // تأكد من أن العميل موجود
   var candle = await CandleType.findByPk(candle_id); // تأكد من أن الشمعة موجودة
   var spare_part = await SparePart.findByPk(spare_part_id); // تأكد من أن القطعة الغيار موجودة
@@ -71,7 +73,7 @@ exports.createCandleChangeLog = catchAsync(async (req, res, next) => {
   var changedCandleVisitId = await VisitDetail.create(
     {
       item_type: item_type,
-      visit_id: technical_visit_id,
+      visit_id: visit_id,
       filter_id: filter_id,
       client_id: client_id,
       candle_type_id: item_type === 'candle' ? candle_id : null,
@@ -106,11 +108,13 @@ exports.createCandleChangeLog = catchAsync(async (req, res, next) => {
 
   await transaction.commit();
 
-  res.status(200).json({
-    status: "success",
-    message: "تم إنشاء سجل تغيير الشمعة والعمولة بنجاح",
-    // data: 
-  });
+
+
+  // res.status(200).json({
+  //   status: "success",
+  //   message: "تم إنشاء سجل تغيير الشمعة والعمولة بنجاح",
+  //   // data: 
+  // });
 });
 
 

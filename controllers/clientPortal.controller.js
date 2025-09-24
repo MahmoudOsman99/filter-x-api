@@ -65,7 +65,7 @@ exports.getClientFilters = catchAsync(async (req, res, next) => {
     include: [
       { model: Filter, attributes: ['name', 'is_ro', 'stages_count', "warranty_in_months", "installation_date", "notes", "country_of_origin"] },
     ],
-    order: [['registration_date', 'DESC']],
+    order: [['registration_date', 'ASC']],
   });
 
   if (!clientContractDetails || clientContractDetails.length === 0) {

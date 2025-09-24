@@ -12,7 +12,7 @@
     "migrate:undo:all": "npx sequelize-cli db:migrate:undo:all",
     "db:create": "npx sequelize-cli db:create",
     "db:drop": "npx sequelize-cli db:drop",
-    "reset_all_settings_and_remove_database_and_rerun": "npx sequelize-cli db:drop; \n npx sequelize-cli db:create;\n npx sequelize-cli db:migrate; \n node seeders/seed.js; \n node server.js;"
+    "reset_all_settings_and_remove_database_and_rerun": "npx sequelize-cli db:drop; \n npx sequelize-cli db:create;\n npx sequelize-cli db:migrate; \n node seeders/seed.js; \n nodemon server.js;"
   },
   "keywords": [],
   "author": "Osman",
@@ -34,7 +34,7 @@
   },
   "devDependencies": {
     "axios": "^1.10.0",
-    "nodemon": "^3.1.0",
+    "nodemon": "^3.1.10",
     "sequelize-cli": "^6.6.2"
   }
 }

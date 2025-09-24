@@ -15,7 +15,7 @@ const Invoice = sequelize.define(
     },
     invoice_number: {
       type: DataTypes.STRING(50),
-      unique: true,
+      // unique: true,
       allowNull: false,
       comment: "رقم الفاتورة",
     },

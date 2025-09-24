@@ -30,7 +30,7 @@ const Product = sequelize.define(
     },
     sku: {
       type: DataTypes.STRING(100),
-      unique: true,
+      // unique: true,
       comment: "كود المنتج الداخلي",
     },
     barcode: {

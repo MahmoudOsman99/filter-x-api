@@ -14,12 +14,12 @@ const User = sequelize.define(
     username: {
       type: DataTypes.STRING(50),
       allowNull: false,
-      unique: true,
+      // unique: true,
       comment: "اسم المستخدم",
     },
     email: {
       type: DataTypes.STRING(150),
-      unique: true,
+      // unique: true,
       comment: "البريد الإلكتروني",
     },
     password_hash: {
@@ -84,12 +84,12 @@ const User = sequelize.define(
   {
     tableName: "users",
     timestamps: false,
-    indexes: [
-      { fields: ["username"] },
-      { fields: ["email"] },
-      { fields: ["role"] },
-      { fields: ["is_active"] },
-    ],
+    // indexes: [
+      // { fields: ["username"] },
+      // { fields: ["email"] },
+      // { fields: ["role"] },
+      // { fields: ["is_active"] },
+    // ],
   }
 );
 

@@ -20,6 +20,23 @@ module.exports = {
         // onUpdate: 'CASCADE',
         // onDelete: 'CASCADE',
       },
+      client_id: {
+      type: Sequelize.INTEGER,
+      comment: "معرف العميل",
+      allowNull: false,
+      references: {
+        model: "clients",
+        key: "id",
+      },
+    },
+     filter_id: {
+      type: Sequelize.INTEGER,
+      comment: "معرف الفلتر",
+      references: {
+        model: "filters",
+        key: "id",
+      },
+    },
       item_type: {
         type: Sequelize.ENUM('candle', 'spare_part', 'service', 'payment'),
         allowNull: false,

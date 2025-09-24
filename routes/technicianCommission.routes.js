@@ -16,9 +16,20 @@ router
 
 router
   .route("/:id")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), technicianCommissionController.getTechnicianCommission)
+  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), technicianCommissionController.getTechnicianCommissionById)
   .patch(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), technicianCommissionController.updateTechnicianCommission)
   .delete(restrictTo(roles.ADMIN), technicianCommissionController.deleteTechnicianCommission);
+
+  router.route("/:id/mark-as-paid")
+  .post(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    technicianCommissionController.markCommissionAsPaid
+  );
+  router.route("/summary/total")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    technicianCommissionController.getAllTotalTechnicianCommissionAmount
+  );
 
 module.exports = router;
 

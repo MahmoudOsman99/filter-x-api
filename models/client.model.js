@@ -13,7 +13,7 @@ const Client = sequelize.define(
     },
     cardNumber: {
       type: DataTypes.INTEGER,
-      unique: true,
+      // unique: true,
     },
     name: {
       type: DataTypes.STRING(200),
@@ -114,10 +114,10 @@ const Client = sequelize.define(
     tableName: "clients",
     timestamps: false,
     indexes: [
-      { fields: ["name"] },
+      // { fields: ["name"] },
       { fields: ["phone"] },
-      { fields: ["governorate_id"] },
-      { fields: ["is_active_for_visits"] },
+      // { fields: ["governorate_id"] },
+      // { fields: ["is_active_for_visits"] },
     ],
   }
 );

@@ -49,7 +49,7 @@ const seedDatabase = async () => {
 
     // Create some Governorates
     const governorates = await Governorate.bulkCreate([
-      { name: "السويس" },
+      { name: "السويس", },
       { name: "الاسماعيلية" },
       { name: "المطرية" },
       { name: "الجيزة" },
@@ -258,7 +258,7 @@ const seedDatabase = async () => {
       registration_date: new Date(),
       // make last visit date since 4 months 
       last_visit_date: new Date(new Date().setMonth(new Date().getMonth() - 4)),
-      next_maintenance_date: new Date( new Date().setMonth(new Date().getMonth() - 1) ),
+      next_maintenance_date: new Date(new Date().setMonth(new Date().getMonth() - 1)),
       //total purchases must be calculated from all invoices for this client
       total_purchases: nonRoFilter.selling_price,
     });
@@ -271,7 +271,7 @@ const seedDatabase = async () => {
       registration_date: new Date(),
       // make last visit date since 4 months 
       last_visit_date: new Date(new Date().setMonth(new Date().getMonth() - 4)),
-      next_maintenance_date: new Date( new Date().setMonth(new Date().getMonth() - 1) ),
+      next_maintenance_date: new Date(new Date().setMonth(new Date().getMonth() - 1)),
       //total purchases must be calculated from all invoices for this client
       total_purchases: roFilter.selling_price,
     });
@@ -287,7 +287,7 @@ const seedDatabase = async () => {
       registration_date: new Date(),
       // make last visit date since 4 months 
       last_visit_date: new Date(new Date().setMonth(new Date().getMonth() - 4)),
-      next_maintenance_date: new Date( new Date().setMonth(new Date().getMonth() - 1) ),
+      next_maintenance_date: new Date(new Date().setMonth(new Date().getMonth() - 1)),
       //total purchases must be calculated from all invoices for this client
       total_purchases: roFilter.selling_price,
     });
@@ -367,8 +367,8 @@ const seedDatabase = async () => {
       category: "pump",
       country_of_origin: "india",
       warranty_months: 12,
-     });
-     const adaptorSparePart = await SparePart.create({ 
+    });
+    const adaptorSparePart = await SparePart.create({
       name: "RO Adaptor",
       description: "Adaptor for RO System Connections",
       purchase_price: 125,
@@ -379,8 +379,8 @@ const seedDatabase = async () => {
       category: "adaptor",
       country_of_origin: "turky",
       warranty_months: 0,
-     }); 
-     const highPressureSparePart = await SparePart.create({
+    });
+    const highPressureSparePart = await SparePart.create({
       name: "High Pressure sensor",
       description: "High Pressure sensor for RO Systems",
       purchase_price: 75,
@@ -423,7 +423,7 @@ const seedDatabase = async () => {
       category: "faucet",
       country_of_origin: "china",
       warranty_months: 6,
-    });  
+    });
 
     console.log("Spare Parts created.");
 
@@ -454,21 +454,56 @@ const seedDatabase = async () => {
 
     // Create a Technical Visit
     const technicalVisit = await TechnicalVisit.create({
-      client_id: client.id,
+      client_id: client2.id,
       technician_id: technician.id,
       filter_id: nonRoFilter.id,
-      total_cost: 2550,
+      total_cost_for_changed_items: 2300,
+      labor_cost: 200,
+      total_cost: 2500,
       discount_amount: 50,
+      remaining_afterdiscount: 2450,
       paid_amount: 1000,
+      remaining_amount: 1450,
+      tds: 90,
+      ph: 7.2,
       visit_date: new Date(),
       visit_type: "maintenance",
       status: "completed",
       notes: "Routine maintenance and filter check.",
       responsible_employee_id: employeeUser.id,
-      
+
       created_by: employeeUser.id,
     });
     console.log("Technical Visit 1 created.");
+
+    // Create an Installment for a remaining amount for technical visit
+    const installmentforTechnicalVisit = await Installment.create({
+      client_id: client2.id,
+      filter_id: technicalVisit.filter_id,
+      installment_type: "maintenance_remaining",
+      selling_price: technicalVisit.remaining_amount,
+      total_amount: technicalVisit.remaining_amount,
+      down_payment: 0,
+      financed_amount: technicalVisit.remaining_amount,
+      interest_rate: 0,
+      total_interest: 0,
+      monthly_payment: technicalVisit.remaining_amount,
+      installment_months: 1,
+      remaining_amount: technicalVisit.remaining_amount,
+      paid_amount: 0,
+      start_date: new Date(),
+      end_date: new Date(
+        new Date().setMonth(new Date().getMonth() + 1)
+      ),
+      notes: `Auto-generated installment for technical visit ID: ${technicalVisit.id} ` ,
+      created_by: employeeUser.id,
+      status: "active",
+    });
+
+    console.log("Installment for Technical Visit created.");
+
+
+
 
     // Create a Technical Visit
     const technicalVisit2 = await TechnicalVisit.create({
@@ -476,13 +511,15 @@ const seedDatabase = async () => {
       technician_id: technician.id,
       filter_id: roFilter.id,
       visit_date: new Date(),
-      total_cost: 500,
+      total_cost: 600,
+      labor_cost: 100,
+      total_cost_for_changed_items: 500,
       discount_amount: 50,
-      paid_amount: 400,
       remaining_afterdiscount: 450,
-      // remaining_amount: 0,
+      paid_amount: 400,
+      remaining_amount: 50,
       tds: 150,
-      ph: 7.5,  
+      ph: 7.5,
       visit_type: "maintenance",
       status: "scheduled",
       notes: "Routine maintenance and filter check.",
@@ -491,11 +528,38 @@ const seedDatabase = async () => {
     });
     console.log("Technical Visit 2 created.");
 
+    // Create an Installment for the remaining amount for technical visit
+    const installmentforTechnicalVisit2 = await Installment.create({
+      client_id: client2.id,
+      filter_id: technicalVisit2.filter_id,
+      installment_type: "maintenance_remaining",
+      selling_price: technicalVisit2.remaining_amount,
+      total_amount: technicalVisit2.remaining_amount,
+      down_payment: 0,
+      financed_amount: technicalVisit2.remaining_amount,
+      interest_rate: 0,
+      monthly_payment: technicalVisit2.remaining_amount,
+      installment_months: 1,
+      remaining_amount: technicalVisit2.remaining_amount,
+      paid_amount: 0,
+      start_date: new Date(),
+      end_date: new Date(
+        new Date().setMonth(new Date().getMonth() + 1)
+      ),
+      notes: `Auto-generated installment for technical visit ID: ${technicalVisit2.id} `,
+      created_by: employeeUser.id,
+      status: "active",
+    });
+
+    console.log("Installment for Technical Visit 2 created.");
+
     // Create Visit Details for the Technical Visit
     await VisitDetail.bulkCreate([
       {
         visit_id: technicalVisit.id,
         item_type: "candle",
+        filter_id: roFilter.id,
+        client_id: client.id,
         item_id: candleType1.id,
         candle_type_id: candleType1.id,
         quantity: 1,
@@ -512,6 +576,8 @@ const seedDatabase = async () => {
       },
       {
         visit_id: technicalVisit.id,
+        filter_id: roFilter.id,
+        client_id: client.id,
         item_type: "candle",
         item_id: candleType1.id,
         candle_type_id: candleType2.id,
@@ -530,6 +596,8 @@ const seedDatabase = async () => {
       {
         visit_id: technicalVisit.id,
         item_type: "spare_part",
+        filter_id: roFilter.id,
+        client_id: client2.id,
         item_id: fourWaySparePart.id,
         spare_part_id: fourWaySparePart.id,
         quantity: 1,
@@ -547,6 +615,8 @@ const seedDatabase = async () => {
       {
         visit_id: technicalVisit2.id,
         item_type: "candle",
+        filter_id: roFilter.id,
+        client_id: client2.id,
         item_id: candleType2.id,
         candle_type_id: candleType2.id,
         quantity: 1,
@@ -564,6 +634,8 @@ const seedDatabase = async () => {
       {
         visit_id: technicalVisit2.id,
         item_type: "spare_part",
+        filter_id: roFilter.id,
+        client_id: client2.id,
         item_id: highPressureSparePart.id,
         spare_part_id: highPressureSparePart.id,
         quantity: 1,
@@ -581,6 +653,8 @@ const seedDatabase = async () => {
     ]);
     const visit_details1 = await VisitDetail.create({
       visit_id: technicalVisit2.id,
+      filter_id: roFilter.id,
+      client_id: client.id,
       item_type: "candle",
       item_id: candleType2.id,
       candle_type_id: candleType2.id,
@@ -598,8 +672,8 @@ const seedDatabase = async () => {
     });
     console.log("Visit Details created.");
 
-     // Create Technician Commission
-     await TechnicianCommission.create({
+    // Create Technician Commission
+    await TechnicianCommission.create({
       technician_id: technician.id,
       visit_details_id: visit_details1.id,
       commission_type: "visit_bonus",
@@ -607,7 +681,7 @@ const seedDatabase = async () => {
       commission_date: new Date(
         new Date().setMonth(new Date().getMonth() - 5)
       ),
-      description: "Bonus for completing maintenance visit",
+      description: `Bonus for completing maintenance visit for client: ${client.name} to technician: ${technician.name} for filter: ${roFilter.name} `,
       created_by: employeeUser.id,
     });
     console.log("Technician Commission created.");
@@ -617,6 +691,7 @@ const seedDatabase = async () => {
     const installment = await Installment.create({
       client_id: client.id,
       product_id: product1.id,
+      installment_type: "product",
       total_amount: 2500,
       down_payment: 500,
       financed_amount: 2000,
@@ -632,9 +707,9 @@ const seedDatabase = async () => {
     });
     const installment2 = await Installment.create({
       client_id: client2.id,
-      filter_id: nonRoFilter.id,
+      filter_id: roFilter.id,
       installment_type: "filter",
-      selling_price: nonRoFilter.selling_price,
+      selling_price: roFilter.selling_price,
       total_amount: 6500,
       down_payment: 1000,
       financed_amount: 5500,
@@ -714,7 +789,7 @@ const seedDatabase = async () => {
     ]);
     console.log("Invoice Items created.");
 
-   
+
     // Create Daily Assignment
     await DailyAssignment.create({
       technician_id: technician.id,

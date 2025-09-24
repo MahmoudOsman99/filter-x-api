@@ -81,6 +81,16 @@ const TechnicalVisit = sequelize.define(
       defaultValue: 0,
       comment: "إجمالي التكلفة",
     },
+    total_cost_for_changed_items: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "إجمالي تكلفة قطع الغيار الشمع التي تم تغييرهم",
+    },
+    labor_cost: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "تكلفة المصنعية او الخدمة",
+    },
      discount_amount: {
       type: DataTypes.DECIMAL(10, 2),
       defaultValue: 0,
