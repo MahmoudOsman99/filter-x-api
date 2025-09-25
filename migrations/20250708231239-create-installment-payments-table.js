@@ -47,7 +47,15 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      user_id: {
+       employee_id: {
+      type: Sequelize.INTEGER,
+      comment: "Responsible Employee",
+      references: {
+        model: "users",
+        key: "id",
+      },
+    },
+      created_by: {
         type: Sequelize.INTEGER,
         references: {
           model: 'users',

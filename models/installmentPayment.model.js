@@ -53,9 +53,17 @@ const InstallmentPayment = sequelize.define(
         key: "id",
       },
     },
-    user_id: {
+    employee_id: {
       type: DataTypes.INTEGER,
       comment: "Responsible Employee",
+      references: {
+        model: User,
+        key: "id",
+      },
+    },
+    created_by: {
+      type: DataTypes.INTEGER,
+      comment: "Logged in User who created this record",
       references: {
         model: User,
         key: "id",
@@ -78,7 +86,8 @@ const InstallmentPayment = sequelize.define(
 
 InstallmentPayment.belongsTo(Installment, { foreignKey: "installment_id" });
 InstallmentPayment.belongsTo(Technician, { foreignKey: "collector_id" });
-InstallmentPayment.belongsTo(User, { foreignKey: "user_id" });
+InstallmentPayment.belongsTo(User, { foreignKey: "created_by" });
+InstallmentPayment.belongsTo(User, { foreignKey: "employee_id" });
 
 module.exports = InstallmentPayment;
 

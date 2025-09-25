@@ -732,8 +732,9 @@ const seedDatabase = async () => {
       payment_date: new Date(),
       payment_method: "cash",
       reference_number: "PAY-001",
-      user_id: employeeUser.id,
-      collector_id: technician.id,
+      collector_id: technician2.id,
+      employee_id: employeeUser.id,
+      created_by: employeeUser.id,
     });
     console.log("Installment Payment created.");
 
@@ -748,8 +749,9 @@ const seedDatabase = async () => {
       payment_method: "bank_transfer",
       reference_number: "instapay",
       notes: "instapay transfer",
-      user_id: employeeUser.id,
       collector_id: technician2.id,
+      employee_id: employeeUser.id,
+      created_by: employeeUser.id,
     });
     console.log("Installment Payment 2 for installment 2 created.");
 

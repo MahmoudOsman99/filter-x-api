@@ -2,11 +2,13 @@ const { TechnicianCommission, CommissionSetting, TechnicalVisit, Technician, Use
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 
+
+// convert it to normal function to be used in other services and can use it with transaction if needed
 exports.calculateCommissionForVisit = catchAsync(async (visitId, commission_type) => {
   if (!visitId || isNaN(visitId)) {
     throw new AppError("Invalid visit ID", 400);
   }
-  
+
   const visit = await TechnicalVisit.findByPk(visitId, {
     include: [
       { model: Technician },
@@ -20,7 +22,7 @@ exports.calculateCommissionForVisit = catchAsync(async (visitId, commission_type
 
   // Example: Commission for each candle change
   const candleChangeSetting = await CommissionSetting.findOne({
-    where: { setting_key:  "candle_change" ||  "spare_part_change" },
+    where: { setting_key: "candle_change" || "spare_part_change" },
   });
 
   let totalCommission = 0;
@@ -28,7 +30,7 @@ exports.calculateCommissionForVisit = catchAsync(async (visitId, commission_type
     // Assuming visit details will indicate candle changes
     // This is a placeholder, actual logic depends on visitDetail model implementation
     const visitDetails = await VisitDetail.findAll({
-      where: { visit_id: visit.id,  },
+      where: { visit_id: visit.id, },
     });
     // For simplicity, assuming each visit detail represents one candle change
     // In real scenario, you might have a quantity field or similar
@@ -61,6 +63,134 @@ exports.calculateCommissionForVisit = catchAsync(async (visitId, commission_type
   return commission;
 });
 
+// create a technical visit commission and make it a normal function to be used in other services and can use it with transaction if needed
+exports.createCommissionRecordForTechnicalVisits = async (
+  technical_visit_id,
+  detail,
+  transaction,
+  user_id = null
+) => {
+  // Validate input
+  if (!detail) {
+    throw new AppError("Detail object is required to create commission record", 400);
+  }
+  if (!technical_visit_id || isNaN(technical_visit_id)) {
+    throw new AppError("Invalid technical visit ID", 400);
+  }
+  if (!detail.technician_id || isNaN(detail.technician_id)) {
+    throw new AppError("Invalid technician ID in detail", 400);
+  }
+  if (detail.commission_amount == null || isNaN(detail.commission_amount)) {
+    throw new AppError("Invalid commission amount in detail", 400);
+  }
+  if (!detail.commission_type) {
+    throw new AppError("Commission type is required in detail", 400);
+  }
+  if (!detail.commission_date || detail.commission_date == "" || isNaN(new Date(detail.commission_date).getTime())) {
+    detail.commission_date = new Date();
+  }
+
+  // Validate if the technician exists
+  let technician = await Technician.findByPk(detail.technician_id);
+  if (!technician) {
+    throw new AppError("Technician not found", 404);
+  }
+
+  // --- Create commission record ---
+  const commissionSetting = await CommissionSetting.findOne({
+    where: {
+      setting_key: detail.item_type === 'candle' ? 'candle_change' : 'spare_part_change'
+    },
+    transaction
+  });
+
+  const commission = await TechnicianCommission.create(
+    {
+      technician_id: technician.id,
+      commission_type: detail.item_type === 'candle' ? 'candle_change' : 'spare_part_change',
+      visit_details_id: detail.id,
+      commission_amount: commissionSetting ? commissionSetting.setting_value * detail.quantity : 15,
+      commission_date: detail.last_changed_date || new Date(),
+      description: detail.description,
+      is_paid: false,
+      payment_date: null,
+      paid_amount: 0,
+      paid_by: null,
+      created_by: user_id,
+    },
+    { transaction }
+  );
+  console.log("Created commission record:", commission.id);
+
+  technician.update({ total_commission: technician.total_commission + detail.commission_amount }, { transaction });
+  console.log("Updated technician's total commissions");
+
+  return commission;
+};
+
+// Create a installment-payment commission record function to be used in other services and can use it with transaction if needed
+exports.createCommissionRecordForInstallmentPayment = async (
+  installmentPayment,
+  transaction,
+  user_id = null
+) => {
+  // Validate input
+  if (!installmentPayment) {
+    throw new AppError("Installment payment object is required to create commission record", 400);
+  }
+  if (!installmentPayment.collector_id || isNaN(installmentPayment.collector_id)) {
+    throw new AppError("Invalid collector ID in installment payment", 400);
+  }
+  const commissionTypeSetting = await CommissionSetting.findOne({
+    where: {
+      setting_key: 'installment_payment_collection'
+    },
+  });
+
+  // if (installmentPayment.commission_amount == null || isNaN(installmentPayment.commission_amount)) {
+  //   throw new AppError("Invalid commission amount in installment payment", 400);
+  // }
+  // if (!installmentPayment.commission_type) {
+  //   throw new AppError("Commission type is required in installment payment", 400);
+  // }
+  // if (!installmentPayment.commission_date || installmentPayment.commission_date == "" || isNaN(new Date(installmentPayment.commission_date).getTime())) {
+  //   installmentPayment.commission_date = new Date();
+  // }
+
+  // Validate if the technician exists
+  let technician = await Technician.findByPk(installmentPayment.technician_id);
+  if (!technician) {
+    throw new AppError("Technician not found", 404);
+  }
+
+  // --- Create commission record ---
+  const commission = await TechnicianCommission.create(
+    {
+      technician_id: technician.id,
+      commission_type: 'installment_payment_collection',
+      installment_payment_id: installmentPayment.id,
+      commission_amount: commissionTypeSetting ? commissionTypeSetting.setting_value : 15,
+      commission_date: installmentPayment.payment_date || new Date(),
+      description: installmentPayment.description || `Commission for installment payment ${installmentPayment.id}`,
+      is_paid: false,
+      payment_date: null,
+      paid_amount: 0,
+      paid_by: null,
+      created_by: user_id,
+    },
+    { transaction }
+  );
+
+  console.log("Created commission record for installment payment:", commission.id);
+
+  // Update technician's total commissions
+  
+  technician.update({ total_commission: technician.total_commission + commission.commission_amount }, { transaction });   
+  console.log("Updated technician's total commissions");
+
+
+  return commission;
+};
 
 // // Create a srvice function to get total commissions for a technician within a date range
 // exports.getAllTechnicianCommissions = catchAsync(async (technicianId, startDate, endDate) => {
@@ -128,8 +258,8 @@ exports.calculateCommissionForVisit = catchAsync(async (visitId, commission_type
 
 exports.markCommissionAsPaid = catchAsync(async (commissionId, paidByUserId) => {
 
-  
- if (!paidByUserId || isNaN(paidByUserId)) {
+
+  if (!paidByUserId || isNaN(paidByUserId)) {
     throw new AppError("Invalid paid by user ID", 400);
   }
 

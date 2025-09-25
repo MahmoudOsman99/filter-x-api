@@ -42,14 +42,108 @@ exports.getTechnicianCommissionById = factory.getOne(TechnicianCommission, [
   { model: VisitDetail },
   { model: User, attributes: ['id', 'full_name', 'role', 'is_active'] },
 ]);
-exports.createTechnicianCommission = factory.createOne(TechnicianCommission);
-// exports.updateTechnicianCommission = factory.updateOne(TechnicianCommission);
+
+// Create commission
+
+exports.createTechnicianCommission = catchAsync(async (req, res, next) => {
+  let filter = {};
+  // make the filter for variable fields
+  Object.keys(TechnicianCommission.getAttributes()).forEach((key) => {
+    if (req.body[key] !== undefined) filter[key] = req.body[key];
+  });
+  // check if the request body is empty
+  if (!req.body || Object.keys(req.body).length === 0) {
+    return next(new AppError("No data provided to create", 400));
+  }
+  // check if the user is logged in
+  if (!req.user || !req.user.id) {
+    return next(new AppError("Invalid user ID, please log in to continue.", 400));
+  }
+  // if the filter has no fields to create, return error
+  if (Object.keys(filter).length === 0) {
+    return next(new AppError("No valid fields provided for creation", 400));
+  }
+  // Validate required fields
+  if (!filter.technician_id) {
+    return next(new AppError("Technician ID is required", 400));
+  }
+  if (!filter.commission_amount) {
+    return next(new AppError("Commission amount is required", 400));
+  }
+  if (!filter.commission_date) {
+    filter.commission_date = new Date();
+  }
+  // if user tries to create with technician_id, check if the technician exists
+  const technician = await Technician.findByPk(filter.technician_id);
+  if (!technician) {
+    return next(new AppError("Technician not found", 404));
+  }
+  // set created_by to the logged in user
+  filter.created_by = req.user.id;
+
+  const newCommission = await TechnicianCommission.create(filter);
+  res.status(201).json({
+    status: "success",
+    data: newCommission,
+  });
+});
+
+
+
+// Update commission
 exports.updateTechnicianCommission = catchAsync(async (req, res, next) => {
+  // Validate commission ID
+  if (!req.params.id || isNaN(req.params.id)) {
+    return next(new AppError("Invalid commission ID", 400));
+  }
+
+  // check if the request body is empty
+  if (!req.body || Object.keys(req.body).length === 0) {
+    return next(new AppError("No data provided to update", 400));
+  }
+
+  // check if the user is logged in
+  if (!req.user || !req.user.id) {
+    return next(new AppError("Invalid user ID, please log in to continue.", 400));
+  }
+
+  // check if commission exists
   const commission = await TechnicianCommission.findByPk(req.params.id);
   if (!commission) {
     return next(new AppError("No commission found with that ID", 404));
   }
-  const updatedCommission = await commission.update(req.body);
+
+  // make the filter for variable fields
+  let filter = {};
+
+  // if the filter has no fields to update, return error
+  if (Object.keys(filter).length === 0) {
+    return next(new AppError("No valid fields provided for update", 400));
+  }
+
+  Object.keys(TechnicianCommission.getAttributes()).forEach((key) => {
+    if (req.body[key] !== undefined) filter[key] = req.body[key];
+  });
+  // Prevent updating is_paid, paid_date, paid_amount, paid_by through this route
+  if (filter.is_paid !== undefined) delete filter.is_paid;
+  if (filter.paid_date !== undefined) delete filter.paid_date;
+  if (filter.paid_amount !== undefined) delete filter.paid_amount;
+  if (filter.paid_by !== undefined) delete filter.paid_by;
+
+  //
+
+  // if user tries to update technician_id, check if the technician exists
+  if (filter.technician_id) {
+    const technician = await Technician.findByPk(filter.technician_id);
+    if (!technician) {
+      return next(new AppError("Technician not found", 404));
+    }
+  }
+
+
+
+  // Update the commission
+  const updatedCommission = await commission.update(filter);
   res.status(200).json({
     status: "success",
     data: updatedCommission,
@@ -113,6 +207,7 @@ exports.markCommissionAsPaid = catchAsync(async (req, res, next) => {
     data: commission,
   });
 });
+
 
 // Get total commission for a technician within a date range
 exports.getAllTotalTechnicianCommissionAmount = catchAsync(async (req, res, next) => {
@@ -180,7 +275,7 @@ exports.getAllTotalTechnicianCommissionAmount = catchAsync(async (req, res, next
     return res.status(200).json({
       status: "success",
       data: {
-        technician: technician.name,
+        technician: technician,
         message: "No commissions found for the given technician and date range",
         total_commission_records: 0,
       },
@@ -192,7 +287,7 @@ exports.getAllTotalTechnicianCommissionAmount = catchAsync(async (req, res, next
   res.status(200).json({
     status: "success",
     data: {
-      technician: technician.name,
+      technician: technician,
       start_date: start_date,
       end_date: end_date,
       total_commission_records: totalCommission.length,
@@ -201,6 +296,8 @@ exports.getAllTotalTechnicianCommissionAmount = catchAsync(async (req, res, next
     },
   });
 });
+
+
+
+
 exports.deleteTechnicianCommission = factory.deleteOne(TechnicianCommission);
-
-

@@ -124,7 +124,8 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
       const visitDetail = await technicalVisitService.createVisitDetailAndCommission(
         newVisit.id,
         { client_id, filter_id, technician_id, ...detail },
-        transaction
+        transaction,
+        req.user ? req.user.id : null,
       );
       console.log("Created visit detail:", visitDetail.id);
 
@@ -137,6 +138,7 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
       await Installment.create({
         technical_visit_id: newVisit.id,
         client_id: client.id,
+        filter_id: filter.id,
         total_amount: remainingAmount,
         financed_amount: remainingAmount,
         down_payment: 0,
@@ -157,9 +159,9 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
         Technician: ${technician.name}
         remaining amount: ${remainingAmount}
         `,
-        
+        created_by: req.user ? req.user.id : 1,
         installment_type: "maintenance_remaining",
-        due_date: new Date(new Date().setMonth(new Date().getMonth() + 1)),
+        // due_date: new Date(new Date().setMonth(new Date().getMonth() + 1)),
         status: "active",
       }, { transaction });
     }

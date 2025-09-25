@@ -12,6 +12,8 @@ exports.getInstallmentPayment = factory.getOne(InstallmentPayment, [
   { model: Technician, attributes: ['id', 'name', 'is_active'] },
   { model: User, attributes: ['id', 'full_name', 'role', 'is_active'] },
 ]);
+
+// Create a new installment payment through the service to handle the business logic
 exports.createInstallmentPayment = pasymentServices.recordInstallmentPayment;
 // exports.createInstallmentPayment = factory.createOne(InstallmentPayment);
 exports.updateInstallmentPayment = factory.updateOne(InstallmentPayment);

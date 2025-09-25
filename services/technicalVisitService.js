@@ -4,14 +4,32 @@ const {
   SparePart,
   CommissionSetting,
   TechnicianCommission,
+  User,
 } = require('../models');
 const AppError = require('../utils/appError');
 
 exports.createVisitDetailAndCommission = async (
   technical_visit_id,
   detail,
-  transaction
+  transaction,
+  user_id = null
 ) => {
+  console.log(user_id);
+  
+  // Validation if the user not found
+  let user = null;
+  // Validation if the user not found
+  if (user_id) {
+    user = await User.findByPk(user_id);
+  }
+  if (!user) throw new AppError("Invalid user ID, user not found", 400);
+
+  // Validate input
+  if (!detail) {
+    throw new AppError("Please send visit detail", 400);
+  }
+  
+
   const { client_id, filter_id, technician_id, item_type, candle_type_id, spare_part_id, last_changed_date, quantity } = detail;
 
   if (!client_id || !filter_id || !technician_id || !item_type)
@@ -23,8 +41,22 @@ exports.createVisitDetailAndCommission = async (
   if (item_type === "spare_part" && !spare_part_id)
     throw new AppError("Please provide spare_part_id for spare_part item type", 400);
 
-  // --- Mark previous items as replaced ---
+  console.log('Starting createVisitDetailAndCommission with detail.',);
+
+
+  // --- Validate existence of candle_type_id or spare_part_id based on item_type ---
+
+  // // --- Mark previous items as replaced ---
+  // if (item_type === "candle") {
+    
+  // } else if (item_type === "spare_part") {
+   
+  // }
+
+  // --- Decrement stock ---
+  let candle = null, sparePart = null;
   if (item_type === "candle") {
+    // --- Mark previous items as replaced ---
     await VisitDetail.update(
       { is_replaced: true },
       {
@@ -32,23 +64,18 @@ exports.createVisitDetailAndCommission = async (
         transaction,
       }
     );
-  } else if (item_type === "spare_part") {
-    await VisitDetail.update(
+    candle = await CandleType.findByPk(candle_type_id, { transaction });
+    if (!candle) throw new AppError("CandleType not found", 404);
+    await candle.decrement('current_stock', { by: quantity || 1, transaction });
+  } else {
+    // --- Mark previous items as replaced ---
+     await VisitDetail.update(
       { is_replaced: true },
       {
         where: { client_id, filter_id, is_replaced: false, spare_part_id },
         transaction,
       }
     );
-  }
-
-  // --- Decrement stock ---
-  let candle = null, sparePart = null;
-  if (item_type === "candle") {
-    candle = await CandleType.findByPk(candle_type_id, { transaction });
-    if (!candle) throw new AppError("CandleType not found", 404);
-    await candle.decrement('current_stock', { by: quantity || 1, transaction });
-  } else {
     sparePart = await SparePart.findByPk(spare_part_id, { transaction });
     if (!sparePart) throw new AppError("SparePart not found", 404);
     await sparePart.decrement('current_stock', { by: quantity || 1, transaction });
@@ -97,6 +124,10 @@ exports.createVisitDetailAndCommission = async (
     commission_date: last_changed_date || new Date(),
     description: `Commission for ${item_type === "spare_part" ? sparePart.name : candle.name} ${item_type === "spare_part" ? "spare part" : "candle"} replacement for technician ${technician_id}`,
     is_paid: false,
+    payment_date: null,
+    paid_amount: 0,
+    paid_by: null,
+    created_by: user_id,
   }, { transaction });
   console.log('after create technician commission');
 

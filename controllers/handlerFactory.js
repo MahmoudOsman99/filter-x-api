@@ -33,9 +33,7 @@ exports.updateOne = (Model) =>
 
     res.status(200).json({
       status: "success",
-      data: {
-        data: updatedDoc,
-      },
+      data: updatedDoc,
     });
   });
 
@@ -45,9 +43,7 @@ exports.createOne = (Model) =>
 
     res.status(201).json({
       status: "success",
-      data: {
-        data: newDoc,
-      },
+      data: newDoc,
     });
   });
 
@@ -72,9 +68,7 @@ exports.createOne = (Model) =>
 
     res.status(200).json({
       status: "success",
-      data: {
-        data: doc,
-      },
+      data: doc,
     });
   });
 
