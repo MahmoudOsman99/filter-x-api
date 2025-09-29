@@ -192,6 +192,65 @@ exports.createCommissionRecordForInstallmentPayment = async (
   return commission;
 };
 
+// create commission for manual entry
+exports.createManualCommissionRecord = catchAsync(async (technician_id, commission_amount, commission_date, description, is_paid, notes, paid_date, paid_amount) => {
+  // Validate input
+  if (!technician_id || isNaN(technician_id)) {
+    throw new AppError("Invalid technician ID", 400);
+  }
+  if (commission_amount == null || isNaN(commission_amount)) {
+    throw new AppError("Invalid commission amount", 400);
+  }
+  if (!commission_date || commission_date == "" || isNaN(new Date(commission_date).getTime())) {
+    commission_date = new Date();
+  }
+  if (!description) {
+    description = "Manual commission entry";
+  }
+  if (is_paid == null) {
+    is_paid = false;
+  }
+  // validate if user is logged in to continue
+  if (!req.user || !req.user.id) {
+    throw new AppError("User not authenticated", 401);
+  }
+
+
+  // Validate if the technician exists
+  let technician = await Technician.findByPk(technician_id);
+  if (!technician) {
+    throw new AppError("Technician not found", 404);
+  }
+
+  // Create commission record
+  const commission = await TechnicianCommission.create({
+    technician_id,
+    commission_type: "manual",  
+    commission_amount,
+    commission_date,
+    description,
+    is_paid,
+    notes,
+    created_by: req.user.id,
+    paid_date: is_paid ? (paid_date || new Date()) : null,
+    paid_amount: is_paid ? (paid_amount || commission_amount) : 0,
+  });
+  console.log("Created manual commission record:", commission.id);
+
+  // Update technician's total commissions
+  if (is_paid) {
+    technician.total_commission += commission_amount;
+  }
+  await technician.save();
+  console.log("Updated technician's total commissions");
+
+  return commission;
+});
+
+
+
+
+
 // // Create a srvice function to get total commissions for a technician within a date range
 // exports.getAllTechnicianCommissions = catchAsync(async (technicianId, startDate, endDate) => {
 //   if (!technicianId || isNaN(technicianId)) {

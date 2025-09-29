@@ -5,6 +5,7 @@ const Client = require("./client.model");
 const Filter = require("./filter.model");
 const Product = require("./product.model");
 const User = require("./user.model");
+const TechnicalVisit = require("./technicalVisit.model");
 
 const Installment = sequelize.define(
   "Installment",
@@ -36,6 +37,14 @@ const Installment = sequelize.define(
       comment: "معرف الفلتر",
       references: {
         model: Filter,
+        key: "id",
+      },
+    },
+    technical_visit_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الزيارة الفنية المرتبطة بالقسط",
+      references: {
+        model: TechnicalVisit,
         key: "id",
       },
     },
@@ -153,6 +162,7 @@ Installment.belongsTo(Client, { foreignKey: "client_id" });
 Installment.belongsTo(Product, { foreignKey: "product_id" });
 Installment.belongsTo(Filter, { foreignKey: "filter_id" });
 Installment.belongsTo(User, { foreignKey: "created_by" });
+Installment.belongsTo(TechnicalVisit, { foreignKey: "technical_visit_id" });
 
 module.exports = Installment;
 

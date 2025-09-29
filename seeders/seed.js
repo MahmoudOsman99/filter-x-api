@@ -480,6 +480,7 @@ const seedDatabase = async () => {
     const installmentforTechnicalVisit = await Installment.create({
       client_id: client2.id,
       filter_id: technicalVisit.filter_id,
+      technical_visit_id: technicalVisit.id,
       installment_type: "maintenance_remaining",
       selling_price: technicalVisit.remaining_amount,
       total_amount: technicalVisit.remaining_amount,
@@ -532,6 +533,7 @@ const seedDatabase = async () => {
     const installmentforTechnicalVisit2 = await Installment.create({
       client_id: client2.id,
       filter_id: technicalVisit2.filter_id,
+      technical_visit_id: technicalVisit2.id,
       installment_type: "maintenance_remaining",
       selling_price: technicalVisit2.remaining_amount,
       total_amount: technicalVisit2.remaining_amount,

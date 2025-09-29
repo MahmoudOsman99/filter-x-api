@@ -72,6 +72,14 @@ const TechnicianCommission = sequelize.define(
       type: DataTypes.DECIMAL(8, 2),
       comment: "المبلغ المدفوع",
     },
+    paid_by: {
+      type: DataTypes.INTEGER,
+      comment: "تم الدفع بواسطة (معرف المستخدم)",
+      references: {
+        model: User,
+        key: "id",
+      },
+    },
     notes: {
       type: DataTypes.TEXT,
       comment: "ملاحظات",
@@ -104,5 +112,6 @@ TechnicianCommission.belongsTo(Technician, { foreignKey: "technician_id" });
 TechnicianCommission.belongsTo(VisitDetail, { foreignKey: "visit_details_id" });
 TechnicianCommission.belongsTo(InstallmentPayment, { foreignKey: "installment_payment_id" });
 TechnicianCommission.belongsTo(User, { foreignKey: "created_by" });
+TechnicianCommission.belongsTo(User, { foreignKey: "paid_by", as: "PaidByUser" });
 
 module.exports = TechnicianCommission;

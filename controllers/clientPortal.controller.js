@@ -152,6 +152,12 @@ exports.getClientInstallments = catchAsync(async (req, res, next) => {
 });
 
 exports.getClientTechnicalVisits = catchAsync(async (req, res, next) => {
+  // check user is authenticated
+  if (!req.user || !req.user.id) {
+    return next(new AppError("Invalid user ID", 400));
+  }
+
+  // Find the client based on the authenticated user
   const client = await Client.findOne({
     where: { user_id: req.user.id },
   });
@@ -159,7 +165,53 @@ exports.getClientTechnicalVisits = catchAsync(async (req, res, next) => {
   if (!client) {
     return next(new AppError("Client profile not found.", 404));
   }
+  // create pagination
+  let page = parseInt(req.query.page) || 1;
+  let limit = parseInt(req.query.limit) || 10;
+  let offset = (page - 1) * limit;
 
+  const visits = await TechnicalVisit.findAll({
+    where: { client_id: client.id },
+    include: [
+      { model: User, as: "ResponsibleEmployee", attributes: ['full_name'] },
+      { model: Technician, attributes: ['name'] },
+      { model: VisitRating, attributes: ['overall_rating', 'client_comments'] },
+    ],
+    order: [['id', 'DESC']],
+    limit: limit,
+    offset: offset,
+  });
+
+  const totalVisits = await TechnicalVisit.count({
+    where: { client_id: client.id },
+  });
+
+  res.status(200).json({
+    status: "success",
+    page,
+    limit,
+    totalVisits,
+    totalPages: Math.ceil(totalVisits / limit),
+    results: visits.length,
+    data: {
+      visits,
+    },
+  });
+});
+
+exports.getClientTechnicalVisitById = catchAsync(async (req, res, next) => {
+  const { visitId } = req.params;
+  if (!visitId || isNaN(visitId)) {
+    return next(new AppError("Invalid visit ID", 400));
+  }
+
+  // Find the client based on the authenticated user
+  const client = await Client.findOne({
+    where: { user_id: req.user.id },
+  });
+
+
+  // Find technical visits for the client
   const visits = await TechnicalVisit.findAll({
     where: { client_id: client.id },
     include: [
@@ -223,15 +275,15 @@ exports.getClientRequests = catchAsync(async (req, res, next) => {
     return next(new AppError("client profile not found.", 404));
   }
 
-  const requests = await ClientRequest.findAll({
+  const requests = await ClientRequest.findAndCountAll({
     where: { client_id: client.id },
   });
 
   res.status(200).json({
     status: "success",
-    results: requests.length,
+    results: requests.count,
     data: {
-      requests,
+      requests: requests.rows,
     },
   });
 });

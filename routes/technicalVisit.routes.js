@@ -16,7 +16,7 @@ router
 
 router
   .route("/:id")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN, roles.CLIENT), technicalVisitController.getTechnicalVisit)
+  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN, roles.CLIENT), technicalVisitController.getOneTechnicalVisitById)
   .patch(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN), technicalVisitController.updateTechnicalVisit)
   .delete(restrictTo(roles.ADMIN), technicalVisitController.deleteTechnicalVisit);
 

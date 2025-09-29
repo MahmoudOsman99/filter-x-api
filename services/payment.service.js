@@ -171,6 +171,9 @@ exports.recordInstallmentPayment = catchAsync(async (req, res, next) => {
 });
 
 exports.getInstallmentDetails = catchAsync(async (installment_id) => {
+  if (!installment_id) {
+    throw new AppError("Please provide installment_id", 400);
+  }
   const installment = await Installment.findByPk(installment_id, {
     include: [InstallmentPayment, Client],
   });

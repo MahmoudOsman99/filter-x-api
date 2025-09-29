@@ -28,7 +28,7 @@ router
   router.route("/summary/total")
   .get(
     restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
-    technicianCommissionController.getAllTotalTechnicianCommissionAmount
+    technicianCommissionController.getSummaryTechnicianCommissions
   );
 
 module.exports = router;

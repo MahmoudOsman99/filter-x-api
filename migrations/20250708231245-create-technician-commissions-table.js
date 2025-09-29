@@ -66,6 +66,15 @@ module.exports = {
       paid_amount: {
         type: Sequelize.DECIMAL(8, 2),
       },
+      paid_by: {
+        type: Sequelize.INTEGER,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
       notes: {
         type: Sequelize.TEXT,
       },

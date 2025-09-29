@@ -5,7 +5,8 @@ const catchAsync = require("../utils/catchAsync");
 const e = require("express");
 const AppError = require("../utils/appError");
 const technicianCommissionsService = require("../services/commission.service");
-const { Op } = require("sequelize");
+const { Op, literal } = require("sequelize");
+// const { fn, col, literal } = require('sequelize');
 
 exports.getAllTechnicianCommissions = catchAsync(async (req, res, next) => {
   let filter = {};
@@ -188,10 +189,14 @@ exports.markCommissionAsPaid = catchAsync(async (req, res, next) => {
   // using the service to mark as paid
   // await technicianCommissionsService.markCommissionAsPaid(commission.id, req.user.id);
 
+  // make is_paid true if paid_amount is equal to commission_amount
+  if (commission.paid_amount && parseFloat(commission.paid_amount) >= parseFloat(commission.commission_amount)) {
+    commission.is_paid = true;
+  }
   // Mark as paid
-  commission.is_paid = true;
+  // commission.is_paid = true;
   commission.paid_date = filter.paid_date || new Date();
-  commission.paid_amount = commission.commission_amount;
+  commission.paid_amount = filter.paid_amount || commission.commission_amount;
   commission.paid_by = paidByUserId;
 
   // check if filter has any other fields to update
@@ -208,9 +213,76 @@ exports.markCommissionAsPaid = catchAsync(async (req, res, next) => {
   });
 });
 
+// create a route to get total commission with Pagination for total technicians without date range
+exports.getSummaryTechnicianCommissions = catchAsync(async (req, res, next) => {
+  // check if user is logged in
+  if (!req.user || !req.user.id) {
+    return next(new AppError("Invalid user ID, please log in to continue.", 400));
+  }
+
+  // Pagination
+  let page = parseInt(req.query.page) || 1;
+  let limit = parseInt(req.query.limit) || 10;
+  let offset = (page - 1) * limit;
+  // get total commission for each technician with their details
+  let techniciansCommissions = await TechnicianCommission.findAll({
+    attributes: [
+      'technician_id',
+      [TechnicianCommission.sequelize.fn('SUM', TechnicianCommission.sequelize.col('commission_amount')), 'total_commission_amount'],
+      [TechnicianCommission.sequelize.fn('SUM', TechnicianCommission.sequelize.col('paid_amount')), 'total_paid_amount'],
+      // total unpaid amount is total commission - total paid amount
+      [literal('SUM(commission_amount) - SUM(paid_amount)'), 'total_unpaid_amount'],
+      // [TechnicianCommission.sequelize.fn('SUM', TechnicianCommission.sequelize.col('commission_amount')), 'total_unpaid_amount'],
+      // [TechnicianCommission.sequelize.fn('COUNT', TechnicianCommission.sequelize.col('id')), 'total_commission_records'],
+    ],
+    group: ['technician_id'],
+    include: [
+      { model: Technician, attributes: { exclude: ['salary'] } },
+    ],
+  });
+
+  if (!techniciansCommissions || techniciansCommissions.length === 0) {
+    return res.status(200).json({
+      status: "success",
+      data: {
+        message: "No commissions found",
+        total_technicians: 0,
+      },
+    });
+  }
+
+  // // Calculate total commissions
+  // const totalCommissions = techniciansCommissions.reduce((acc, curr) => {
+  //   return acc + parseFloat(curr.total_commission_amount);
+  // }, 0);
+  // const totalPaid = techniciansCommissions.reduce((acc, curr) => {
+  //   return acc + parseFloat(curr.total_paid_amount);
+  // }, 0);
+  // const totalUnpaid = techniciansCommissions.reduce((acc, curr) => {
+  //   return acc + (parseFloat(curr.total_commission_amount) - parseFloat(curr.total_paid_amount));
+  // }, 0);
+
+  // Add summary object at the beginning of the array
+  // techniciansCommissions.unshift({
+  //   technician_id: null,
+  //   total_commission_amount: totalCommissions.toFixed(2),
+  //   total_paid_amount: totalPaid.toFixed(2),
+  //   total_unpaid_amount: totalUnpaid.toFixed(2),
+  //   total_commission_records: techniciansCommissions.length,
+  //   Technician: null,
+  // });
+
+  // Send the response with pagination
+  techniciansCommissions = techniciansCommissions.slice(offset, offset + limit);
+  res.status(200).json({
+    status: "success",
+    results: techniciansCommissions.length,
+    data: techniciansCommissions,
+  });
+});
 
 // Get total commission for a technician within a date range
-exports.getAllTotalTechnicianCommissionAmount = catchAsync(async (req, res, next) => {
+exports.getAllTotalTechnicianCommissionAmountForOneTechnician = catchAsync(async (req, res, next) => {
   let { technician_id, start_date, end_date } = req.body;
 
   // make the filter for variable fields

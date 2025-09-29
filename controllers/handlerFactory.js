@@ -163,8 +163,12 @@ catchAsync(async (req, res, next) => {
 
   res.status(200).json({
     status: "success",
-    count: docs.count,
+    results: docs.rows.length,
+    page,
+    limit,
+    totalPages: Math.ceil(docs.count / limit),
     data:  docs.rows,
+    // totalCount: docs.count,
   });
 });
 

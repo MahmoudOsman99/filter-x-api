@@ -1,4 +1,4 @@
-const { Installment, Client, Product, User, InstallmentPayment, Filter } = require("../models");
+const { Installment, Client, Product, User, InstallmentPayment, Filter, TechnicalVisit } = require("../models");
 const factory = require("./handlerFactory");
 
 exports.getAllInstallments = factory.getAll(Installment, [
@@ -34,6 +34,10 @@ exports.getAllInstallments = factory.getAll(Installment, [
   },
   {
     model: InstallmentPayment,
+  },
+  {
+    model: TechnicalVisit,
+    attributes: ["id", "visit_date", "status"],
   },
   {
     model: User,

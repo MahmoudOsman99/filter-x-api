@@ -38,6 +38,15 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
+      technical_visit_id: {
+        type: Sequelize.INTEGER,
+        references: {
+          model: 'technical_visits',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
       installment_type: {
         type: Sequelize.ENUM('filter', 'product', 'maintenance_remaining'),
         defaultValue: 'filter',

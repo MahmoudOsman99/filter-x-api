@@ -25,7 +25,7 @@ exports.getAllTechnicalVisits = factory.getAll(TechnicalVisit, [
   { model: User, as: 'CreatedBy', attributes: ['id', 'full_name'] }
 ]);
 
-exports.getTechnicalVisit = factory.getOne(TechnicalVisit, [
+exports.getOneTechnicalVisitById = factory.getOne(TechnicalVisit, [
   { model: Client, attributes: ['name', 'cardNumber', 'phone', 'phone2', 'address'] },
   { model: Filter, attributes: { exclude: ['purchase_price'] } },
   { model: Technician, attributes: ['id', 'name'] },
@@ -153,6 +153,7 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
         end_date: visit_date ? new Date(new Date(visit_date).setMonth(new Date(visit_date).getMonth() + 1)) : new Date(new Date().setMonth(new Date().getMonth() + 1)),
         status: "active",
         is_insured: false,
+        technical_visit_id: newVisit.id,
         notes: `Auto-generated installment for technical visit ID ${newVisit.id} for remaining amount for client ${client.name} on ${new Date().toLocaleDateString()} for maintenance visit. 
         replacement items cost: ${totalVisitCostForChangedItems}, labor cost: ${labor_cost}, total cost: ${allTotalCost}, discount: ${discount_amount}, paid amount: ${paidAmount}.
         Visit notes: ${notes || 'N/A'}
