@@ -9,7 +9,7 @@ const router = express.Router();
 
 router
   .route("/")
-  .get(authController.protect, clientController.getAllClients)
+  .get(authController.protect, restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), clientController.getAllClients)
   .post(
     authController.protect,
     restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
