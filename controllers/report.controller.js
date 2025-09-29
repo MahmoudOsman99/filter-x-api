@@ -3,7 +3,9 @@ const AppError = require("../utils/appError");
 const reportService = require("../services/report.service");
 
 exports.generateClientReport = catchAsync(async (req, res, next) => {
+  console.log('report...');
   const report = await reportService.generateClientReport();
+  console.log('report...', report);
   res.status(200).json({
     status: "success",
     data: report,
@@ -12,15 +14,20 @@ exports.generateClientReport = catchAsync(async (req, res, next) => {
 
 exports.generateTechnicianPerformanceReport = catchAsync(
   async (req, res, next) => {
-    const { startDate, endDate } = req.query;
+    let { startDate, endDate } = req.query;
     if (!startDate || !endDate) {
-      return next(
-        new AppError(
-          "Please provide startDate and endDate for the report.",
-          400
-        )
-      );
+      // set start date to first day of Appril 2020
+      startDate = new Date("2020-04-01");
+      endDate = new Date();
+      //return next(
+      //   new AppError(
+      //     "Please provide startDate and endDate for the report.",
+      //     400
+      //   )
+      // );
     }
+
+    
     const report = await reportService.generateTechnicianPerformanceReport(
       startDate,
       endDate

@@ -1,63 +1,85 @@
 
-const { Client, TechnicalVisit, Installment, Product, Technician, TechnicianDailySummary, sequelize } = require("../models");
+const { Client, TechnicalVisit, Installment, Product, Technician, TechnicianDailySummary, sequelize, Filter, InstallmentPayment } = require("../models");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 const { Op } = require("sequelize");
 
-exports.generateClientReport = catchAsync(async () => {
+// Generate various reports, with basic aggregations, with more complex reports to be handled in the service layer
+// with pagination, filtering, and sorting as needed.
+exports.generateClientReport = async () => {
+
+  // Fetch clients with their related technical visits and installments with pagination, filtering, and sorting as needed.
   const clients = await Client.findAll({
     include: [{ model: TechnicalVisit }, { model: Installment }],
   });
+  // console.log('clients...', clients);
 
   // Basic aggregation for demonstration
   const reportData = clients.map((client) => ({
     id: client.id,
-    full_name: client.full_name,
+    card_number: client.cardNumber,
+    name: client.name,
     phone: client.phone,
     address: client.address,
+    client_grade: client.client_grade,
+    is_active_for_visits: client.is_active_for_visits,
+    registration_date: client.registration_date,
+    total_spent_technical_visit: client.TechnicalVisits ? client.TechnicalVisits.reduce((acc, visit) => acc + parseFloat(visit.total_cost || 0), 0) : 0,
     total_visits: client.TechnicalVisits ? client.TechnicalVisits.length : 0,
     total_installments: client.Installments ? client.Installments.length : 0,
-    total_paid_installments: client.Installments ? client.Installments.filter(inst => inst.status === 'completed').length : 0,
-    total_remaining_installment_amount: client.Installments ? client.Installments.reduce((acc, inst) => acc + parseFloat(inst.remaining_amount), 0) : 0,
+    total_paid_installments: client.Installments ? client.Installments.reduce((acc, inst) => acc + parseFloat(inst.paid_amount || 0), 0) : 0,
+    total_remaining_installment_amount: client.Installments ? client.Installments.reduce((acc, inst) => acc + parseFloat(inst.remaining_amount || 0), 0) : 0,
+    total_active_installments: client.Installments ? client.Installments.filter(inst => inst.status === 'active').length : 0,
+    total_completed_installments: client.Installments ? client.Installments.filter(inst => inst.status === 'completed').length : 0,
+
   }));
-
   return reportData;
-});
+};
 
-exports.generateTechnicianPerformanceReport = catchAsync(async (startDate, endDate) => {
+exports.generateTechnicianPerformanceReport = async (startDate, endDate) => {
+  // console.log('startDate, endDate', startDate, endDate);
+  // Fetch technician daily summaries within the date range
   const summaries = await TechnicianDailySummary.findAll({
-    where: {
-      summary_date: {
-        [Op.between]: [startDate, endDate],
-      },
-    },
-    include: [{ model: Technician }],
+    // where: {
+    //   summary_date: {
+    //     [Op.between]: [startDate, endDate],
+    //   },
+    // },
+    include: [{ model: Technician, attributes: { exclude: ['createdAt', 'updatedAt', 'salary', 'user_id'] } }],
   });
+  // console.log('summaries...', summaries);
 
+  // Basic aggregation for demonstration
   const reportData = summaries.map((summary) => ({
     date: summary.summary_date,
-    technician_name: summary.Technician ? summary.Technician.full_name : 'N/A',
     total_assignments: summary.total_assignments,
     completed_assignments: summary.completed_assignments,
     total_collected: parseFloat(summary.total_collected),
     total_commission: parseFloat(summary.total_commission),
     average_rating: summary.average_rating,
+    notes: summary.notes,
+    technician: summary.Technician ? summary.Technician : 'N/A',
   }));
 
   return reportData;
-});
+};
 
-exports.generateInstallmentReport = catchAsync(async () => {
+exports.generateInstallmentReport = async () => {
   const installments = await Installment.findAll({
-    include: [{ model: Client }, { model: Product }],
+    include: [{ model: Client }, { model: Product }, { model: Filter }, { model: TechnicalVisit }, { model: Filter }, { model: InstallmentPayment }],
   });
 
   const reportData = installments.map((installment) => ({
     id: installment.id,
-    client_name: installment.Client ? installment.Client.full_name : 'N/A',
-    product_name: installment.Product ? installment.Product.name : 'N/A',
+    client_name: installment.Client ? installment.Client.full_name : null,
+    product_name: installment.Product ? installment.Product.name : null,
+    filter_name: installment.Filter ? installment.Filter.name : null,
+    technical_visit_id: installment.technical_visit_id,
+    installment_type: installment.installment_type,
+    selling_price: parseFloat(installment.selling_price),
     total_amount: parseFloat(installment.total_amount),
-    paid_amount: parseFloat(installment.paid_amount),
+    // paid_amount: parseFloat(installment.paid_amount),
+    paid_amount: installment.InstallmentPayments ? installment.InstallmentPayments.reduce((acc, payment) => acc + parseFloat(payment.payment_amount || 0), 0) : 0,
     remaining_amount: parseFloat(installment.remaining_amount),
     status: installment.status,
     start_date: installment.start_date,
@@ -65,9 +87,9 @@ exports.generateInstallmentReport = catchAsync(async () => {
   }));
 
   return reportData;
-});
+};
 
-exports.generateStockReport = catchAsync(async () => {
+exports.generateStockReport = async () => {
   const products = await Product.findAll();
 
   const reportData = products.map((product) => ({
@@ -84,6 +106,6 @@ exports.generateStockReport = catchAsync(async () => {
   }));
 
   return reportData;
-});
+};
 
 

@@ -53,16 +53,16 @@ const Technician = sequelize.define(
       comment: "تاريخ التوظيف",
     },
     salary: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(8, 2),
       comment: "الراتب الأساسي",
     },
     total_commission: {
-      type: DataTypes.DECIMAL(15, 2),
+      type: DataTypes.DECIMAL(8, 2),
       defaultValue: 0,
       comment: "إجمالي العمولات",
     },
     paid_commission: {
-      type: DataTypes.DECIMAL(15, 2),
+      type: DataTypes.DECIMAL(8, 2),
       defaultValue: 0,
       comment: "العمولات المدفوعة",
     },

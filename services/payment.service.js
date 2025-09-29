@@ -85,9 +85,9 @@ exports.recordInstallmentPayment = catchAsync(async (req, res, next) => {
     console.log(`Paid amount is ${installment.paid_amount}`);
     
     // Update installment record
-    // Calculate new paid and remaining amounts
-    const newPaidAmount = installment.paid_amount + payment_amount;
-    const newRemainingAmount = installment.remaining_amount - payment_amount;
+    // Calculate new paid and remaining amounts and convert it to 2 decimal places
+    const newPaidAmount = (Number(installment.paid_amount) + Number(payment_amount)).toFixed(2);
+    const newRemainingAmount = (Number(installment.remaining_amount) - Number(payment_amount)).toFixed(2);
 
     if (newRemainingAmount < 0) {
       throw new AppError(
@@ -148,9 +148,10 @@ exports.recordInstallmentPayment = catchAsync(async (req, res, next) => {
     console.log(`collector total commission: ${collector.total_commission}`);
     
 
-    // Update the technician total commission amount
-    collector.total_commission += technicianCommissionRecord.commission_amount;
+    // Update the technician total commission amount and convert it to 2 decimal places
+    collector.total_commission = (parseFloat(collector.total_commission) + parseFloat(technicianCommissionRecord.commission_amount)).toFixed(2);
     await collector.save({ transaction: t });
+    
     console.log(`Technician ${collector.name} total commission updated to ${collector.total_commission}`);
 
     console.log("Installment payment recorded successfully");

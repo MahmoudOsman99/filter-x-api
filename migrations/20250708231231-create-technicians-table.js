@@ -49,14 +49,14 @@ module.exports = {
         type: Sequelize.DATEONLY,
       },
       salary: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(8, 2),
       },
       total_commission: {
-        type: Sequelize.DECIMAL(15, 2),
+        type: Sequelize.DECIMAL(8, 2),
         defaultValue: 0,
       },
       paid_commission: {
-        type: Sequelize.DECIMAL(15, 2),
+        type: Sequelize.DECIMAL(8, 2),
         defaultValue: 0,
       },
       specialization: {
