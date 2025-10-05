@@ -351,3 +351,40 @@ exports.rateTechnicalVisit = catchAsync(async (req, res, next) => {
 });
 
 
+
+// Update client location
+exports.updateClientLocation = catchAsync(async (req, res, next) => {
+  // check user is authenticated
+  if (!req.user || !req.user.id) {
+    return next(new AppError("Invalid user ID", 400));
+  }
+
+  const { latitude, longitude } = req.body;
+
+  if (latitude === undefined || longitude === undefined) {
+    return next(new AppError("Please provide both latitude and longitude.", 400));
+  }
+  if (isNaN(latitude) || isNaN(longitude)) {
+    return next(new AppError("Latitude and longitude must be valid numbers.", 400));
+  }
+
+  // Find the client based on the authenticated user
+  const client = await Client.findOne({
+    where: { user_id: req.user.id },
+  });
+
+  if (!client) {
+    return next(new AppError("Client profile not found.", 404));
+  }
+
+  client.latitude = latitude;
+  client.longitude = longitude;
+  await client.save();
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      client,
+    },
+  });
+});

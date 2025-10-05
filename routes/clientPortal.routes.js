@@ -18,7 +18,8 @@ router.post("/requests", clientPortalController.createClientRequest);
 router.get("/requests", clientPortalController.getClientRequests);
 router.post("/technical-visits/:visitId/rate", clientPortalController.rateTechnicalVisit);
 
-
+// Create route for client to update his location
+router.patch("/profile/location", authController.protect, clientPortalController.updateClientLocation);
 
 // // this route to get a specific technical visit details including its visit details
 // router.get("/technical-visits/:visitId", clientPortalController.getClientTechnicalVisitById);

@@ -10,16 +10,16 @@ module.exports = {
         primaryKey: true,
         autoIncrement: true,
       },
-      client_id: {
-        type: Sequelize.INTEGER,
-        allowNull: false,
-        references: {
-          model: 'clients',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
-      },
+      // client_id: {
+      //   type: Sequelize.INTEGER,
+      //   allowNull: false,
+      //   references: {
+      //     model: 'clients',
+      //     key: 'id',
+      //   },
+      //   onUpdate: 'CASCADE',
+      //   onDelete: 'CASCADE',
+      // },
       name: {
         type: Sequelize.STRING(200),
         allowNull: false,

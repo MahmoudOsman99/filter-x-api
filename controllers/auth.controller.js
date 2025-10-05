@@ -92,6 +92,10 @@ exports.login = catchAsync(async (req, res, next) => {
     const passwordCorrect = await bcrypt.compare(password, user.password_hash);
     if (!passwordCorrect) {
       logger.warn(`Login attempt failed: Incorrect password for user ${user.username}`);
+      // Log failed login attempt
+      logger.info(`Failed login attempt: ${email || username}`);
+      user.failed_login_attempts += 1;
+      await user.save();
       return next(new AppError("Incorrect credentials", 401));
     }
 

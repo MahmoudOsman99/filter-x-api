@@ -43,6 +43,16 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
+      filter_id: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+        references: {
+          model: 'filters',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
+      },
       visit_id: {
         type: Sequelize.INTEGER,
         allowNull: true,

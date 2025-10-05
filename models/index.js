@@ -23,6 +23,7 @@ const DailyAssignment = require("./dailyAssignment.model");
 const VisitRating = require("./visitRating.model");
 const ClientRequest = require("./clientRequest.model");
 const TechnicianDailySummary = require("./technicianDailySummary.model");
+const ClientContractDetails = require("./clientContract.model");
 
 // Define Associations
 // Governorate associations
@@ -60,10 +61,14 @@ Client.hasMany(Invoice, { foreignKey: "client_id" });
 Client.hasMany(DailyAssignment, { foreignKey: "client_id" });
 Client.hasMany(VisitRating, { foreignKey: "client_id" });
 Client.hasMany(ClientRequest, { foreignKey: "client_id" });
+// try to add ClientContractDetails association
+// In index.js or wherever you define associations
+Client.hasMany(ClientContractDetails, { foreignKey: "client_id" });
+ClientContractDetails.belongsTo(Client, { foreignKey: "client_id" });
 
 // Filter associations
 Filter.hasMany(TechnicalVisit, { foreignKey: "filter_id" });
-Client.belongsTo(Filter, { foreignKey: "filter_id" }); // Client has one filter
+// Client.belongsTo(Filter, { foreignKey: "filter_id" }); // Client has one filter
 
 // Installment associations
 Installment.hasMany(InstallmentPayment, { foreignKey: "installment_id" });
@@ -71,7 +76,7 @@ Installment.hasMany(DailyAssignment, { foreignKey: "installment_id" });
 
 // TechnicalVisit associations
 TechnicalVisit.hasMany(VisitDetail, { foreignKey: "visit_id" });
-TechnicalVisit.hasMany(Invoice, { foreignKey: "visit_id" });
+TechnicalVisit.hasMany(Invoice, { foreignKey: "technical_visit_id" });
 TechnicalVisit.hasMany(TechnicianCommission, { foreignKey: "visit_id" });
 TechnicalVisit.hasMany(DailyAssignment, { foreignKey: "visit_id" });
 TechnicalVisit.hasOne(VisitRating, { foreignKey: "visit_id" });
@@ -125,7 +130,7 @@ module.exports = {
   Supplier,
   User,
   Technician,
-Client,
+  Client,
   Filter,
   CandleType,
   SparePart,
@@ -140,7 +145,7 @@ Client,
   TechnicianCommission,
   DailyAssignment,
   VisitRating,
-ClientRequest,
+  ClientRequest,
   TechnicianDailySummary,
 };
 

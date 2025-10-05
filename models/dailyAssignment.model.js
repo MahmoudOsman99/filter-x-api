@@ -6,6 +6,7 @@ const Client = require("./client.model");
 const TechnicalVisit = require("./technicalVisit.model");
 const Installment = require("./installment.model");
 const User = require("./user.model");
+const Filter = require("./filter.model");
 
 const DailyAssignment = sequelize.define(
   "DailyAssignment",
@@ -46,6 +47,16 @@ const DailyAssignment = sequelize.define(
       comment: "معرف العميل",
       references: {
         model: Client,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+    },
+    filter_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      comment: "معرف الفلتر",
+      references: {
+        model: Filter,
         key: "id",
       },
       onDelete: "CASCADE",
@@ -149,6 +160,7 @@ const DailyAssignment = sequelize.define(
 
 DailyAssignment.belongsTo(Technician, { foreignKey: "technician_id" });
 DailyAssignment.belongsTo(Client, { foreignKey: "client_id" });
+DailyAssignment.belongsTo(Filter, { foreignKey: "filter_id" });
 DailyAssignment.belongsTo(TechnicalVisit, { foreignKey: "visit_id" });
 DailyAssignment.belongsTo(Installment, { foreignKey: "installment_id" });
 DailyAssignment.belongsTo(User, { foreignKey: "created_by" });

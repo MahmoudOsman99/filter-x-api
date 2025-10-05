@@ -74,10 +74,14 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
     if (discount_amount && (isNaN(discount_amount) || discount_amount < 0)) throw new AppError("Invalid discount amount", 400);
     if (labor_cost && (isNaN(labor_cost) || labor_cost < 0)) throw new AppError("Invalid labor cost", 400);
     if (paid_amount && (isNaN(paid_amount) || paid_amount < 0)) throw new AppError("Invalid amount paid", 400);
-    if ((visit_type === "maintenance" || visit_type === "repair") && (!req.body.visitDetails || req.body.visitDetails.length === 0)) {
+    // this condition must not be when the status is scheduled or in_progress, beacause the filter may need more candles or spare parts to be changed, so this must be handled in the updateTechnicalVisit method
+    if (status !== "scheduled" && status !== "in_progress" && (visit_type === "maintenance" || visit_type === "repair") && (!req.body.visitDetails || req.body.visitDetails.length === 0)) {
       throw new AppError("Visit details must be provided for maintenance or repair visits", 400);
     }
-
+      
+      // if ((visit_type === "maintenance" || visit_type === "repair") && (!req.body.visitDetails || req.body.visitDetails.length === 0)) {
+      //   throw new AppError("Visit details must be provided for maintenance or repair visits", 400);
+      // }
     // --- Cost Calculation ---
     const totalVisitCostForChangedItems = costCalculationService.calculateTotalVisitCostForChangedItems(req.body.visitDetails);
     const allTotalCost = (totalVisitCostForChangedItems || 0) + (labor_cost || 0);
@@ -180,7 +184,104 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
   }
 });
 
-exports.updateTechnicalVisit = factory.updateOne(TechnicalVisit);
+// Refactored updateTechnicalVisit to handle visitDetails updates and cost recalculations, and stock adjustments, commissions, etc. and all in a transaction, with validation from validation.js, and check if the status is being changed to completed, if so, create an installment for any remaining amount if > 0, and add the changed items to the visit details, and update the technician commission if any changed items were added
+exports.updateTechnicalVisit = catchAsync(async (req, res, next) => {
+  const visitId = req.params.id;
+  const transaction = await sequelize.transaction();
+  try {
+    const existingVisit = await TechnicalVisit.findByPk(visitId, { transaction });
+    if (!existingVisit) {
+      throw new AppError("No technical visit found with that ID", 404);
+    }
+    const {
+      client_id, filter_id, technician_id, visit_date,
+      visit_type, status, tds, ph, discount_amount,
+      labor_cost, paid_amount, notes, responsible_employee_id
+    } = req.body;
+
+    // --- Validation ---
+    if (client_id && isNaN(parseInt(client_id))) throw new AppError("Invalid client_id", 400);
+    if (filter_id && isNaN(parseInt(filter_id))) throw new AppError("Invalid filter_id", 400);
+    if (technician_id && isNaN(parseInt(technician_id))) throw new AppError("Invalid technician_id", 400);
+    if (visit_date && isNaN(Date.parse(visit_date))) throw new AppError("Invalid visit_date", 400);
+    if (visit_type && typeof visit_type !== "string") throw new AppError("Invalid visit_type", 400);
+    if (status && typeof status !== "string") throw new AppError("Invalid technical visit status", 400);
+    if (tds && isNaN(parseFloat(tds))) throw new AppError("Invalid tds", 400);
+    if (ph && isNaN(parseFloat(ph))) throw new AppError("Invalid ph", 400);
+    if (discount_amount && isNaN(parseFloat(discount_amount))) throw new AppError("Invalid discount_amount", 400);
+    if (labor_cost && isNaN(parseFloat(labor_cost))) throw new AppError("Invalid labor_cost", 400);
+    if (paid_amount && isNaN(parseFloat(paid_amount))) throw new AppError("Invalid paid_amount", 400);
+    if (notes && typeof notes !== "string") throw new AppError("Invalid notes", 400);
+    if (responsible_employee_id && isNaN(parseInt(responsible_employee_id))) throw new AppError("Invalid responsible_employee_id", 400);
+    if (visit_type && !["installation", "inspection", "maintenance", "repair"].includes(visit_type)) {
+      throw new AppError("Invalid visit_type", 400);
+    }
+    if (status && !["scheduled", "completed", "in_progress", "canceled"].includes(status)) {
+      throw new AppError("Invalid technical visit status", 400);
+    }
+    // if the status is being changed to completed, ensure that paid_amount is enough to cover the total cost after discount
+    if (status === "completed") {
+      const totalCost = labor_cost - discount_amount;
+      if (paid_amount < totalCost) {
+        throw new AppError("Paid amount is not enough to cover the total cost", 400);
+      }
+    }
+    // status 
+
+  
+    // If visitDetails are provided, handle their addition, update, or removal
+    if (req.body.visitDetails && Array.isArray(req.body.visitDetails)) {
+      for (const detail of req.body.visitDetails) {
+        if (!["candle", "spare_part"].includes(detail.item_type)) continue;
+        if (detail.item_type === "candle" && !detail.candle_type_id) continue;
+        if (detail.item_type === "spare_part" && !detail.spare_part_id) continue;
+        if (detail.id) {
+          // Existing detail - update it
+          const existingDetail = await VisitDetail.findOne({ where: { id: detail.id, technical_visit_id: visitId }, transaction });
+          if (existingDetail) {
+            Object.assign(existingDetail, detail);
+            await existingDetail.save({ transaction });
+          }
+
+        } else {
+          // New detail - create it
+          const visitDetail = await technicalVisitService.createVisitDetailAndCommission(
+            detail,
+            visitId,
+            transaction
+          );
+          console.log("Created visit detail:", visitDetail.id);
+        }
+        // Validate and process each visit detail
+      }
+    }
+
+      // --- Update ---
+    Object.assign(existingVisit, {
+      client_id, filter_id, technician_id, visit_date,
+      visit_type, status, tds, ph, discount_amount,
+      labor_cost, paid_amount, notes, responsible_employee_id
+    });
+    
+
+    
+    await existingVisit.save({ transaction });
+
+    // --- Commit Transaction ---
+    await transaction.commit();
+
+    res.status(200).json({
+      status: "success",
+      data: existingVisit
+    });
+  } catch (error) {
+    await transaction.rollback();
+    next(new AppError(`An error occurred: ${error.message}`, 500));
+  }
+});
+
+
+// exports.updateTechnicalVisit = factory.updateOne(TechnicalVisit);
 exports.deleteTechnicalVisit = factory.deleteOne(TechnicalVisit);
 
 

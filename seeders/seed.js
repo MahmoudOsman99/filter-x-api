@@ -1,4 +1,5 @@
 require("dotenv").config();
+const invoiceService  = require("../services/invoice.service");
 const {
   sequelize,
   User,
@@ -125,14 +126,14 @@ const seedDatabase = async () => {
       name: technicianUser.full_name, // Populate name from user's full_name
       phone: technicianUser.phone, // Populate phone from user's phone
       governorate_id: governorates[0].id,
-      hire_date: new Date(),
+      hire_date: new Date("2022-04-15"),
       is_active: true,
     });
     console.log("Technician Osman created.");
 
     // Create a Technician (linked to a User)
     const technician2User = await User.create({
-      full_name: "Technician Two",
+      full_name: "Abdo Technician",
       username: "tech2",
       email: "tech2@filterx.com",
       password_hash: await bcrypt.hash("tech123", 10), // Corrected field name
@@ -141,12 +142,12 @@ const seedDatabase = async () => {
       is_active: true,
     });
     const technician2 = await Technician.create({
-      user_id: technicianUser.id,
-      name: technicianUser.full_name, // Populate name from user's full_name
-      phone: technicianUser.phone, // Populate phone from user's phone
+      user_id: technician2User.id,
+      name: technician2User.full_name, // Populate name from user's full_name
+      phone: technician2User.phone, // Populate phone from user's phone
       governorate_id: governorates[0].id,
       hire_date: new Date(),
-      salary: 4000,
+      salary: 3500.0,
       is_active: true,
     });
     console.log("Technician 2 created.");
@@ -189,6 +190,8 @@ const seedDatabase = async () => {
       client_grade: "vip",
       phone: "01552359042",
       address: "Suez",
+      latitude: 30.0444, // Example latitude
+      longitude: 31.2357, // Example longitude
       governorate_id: governorates[0].id,
       registration_date: new Date(),
     });
@@ -206,7 +209,7 @@ const seedDatabase = async () => {
 
     // Create a Filter for the client
     const nonRoFilter = await Filter.create({
-      client_id: client.id,
+      // client_id: client.id,
       serial_number: "FX-001",
       installation_date: new Date("2023-01-01"),
       last_maintenance_date: new Date(),
@@ -228,7 +231,7 @@ const seedDatabase = async () => {
     });
     // Create a Filter for the client
     const roFilter = await Filter.create({
-      client_id: client2.id,
+      // client_id: client2.id,
       serial_number: "FX-002",
       installation_date: new Date(),
       last_maintenance_date: new Date(),
@@ -517,8 +520,8 @@ const seedDatabase = async () => {
       total_cost_for_changed_items: 500,
       discount_amount: 50,
       remaining_afterdiscount: 450,
-      paid_amount: 400,
-      remaining_amount: 50,
+      paid_amount: 150,
+      remaining_amount: 300,
       tds: 150,
       ph: 7.5,
       visit_type: "maintenance",
@@ -746,7 +749,7 @@ const seedDatabase = async () => {
       installment_id: installment2.id,
       payment_amount: 550,
       payment_date: new Date(
-        new Date().setMonth(new Date().getMonth() - 2)
+        new Date("2022-04-15").setMonth(new Date("2022-04-15").getMonth() - 2)
       ),
       payment_method: "bank_transfer",
       reference_number: "instapay",
@@ -758,48 +761,107 @@ const seedDatabase = async () => {
     console.log("Installment Payment 2 for installment 2 created.");
 
     // Create an Invoice
-    const invoice = await Invoice.create({
-      client_id: client.id,
-      invoice_number: "INV-001",
-      invoice_date: new Date(),
-      subtotal: 270,
-      total_amount: 270,
-      status: "paid",
-      created_by: employeeUser.id,
-      technical_visit_id: technicalVisit.id,
-    });
+    // invoice number must be year + month + 3 digits number with leading zeros
+    // for example 202404001
+    // check the last invoice number in the database and increment it by 1
+    // const lastInvoice = await Invoice.findOne({
+    //   order: [["created_at", "DESC"]],
+    // });
+    // let newInvoiceNumber = "INV-" + new Date().getFullYear().toString();
+    // newInvoiceNumber += (new Date().getMonth() + 1).toString().padStart(2, "0");
+    // if (lastInvoice) {
+    //   const lastNumber = parseInt(lastInvoice.invoice_number.slice(-3));
+    //   const nextNumber = (lastNumber + 1).toString().padStart(3, "0");
+    //   newInvoiceNumber += nextNumber;
+    // } else {
+    //   newInvoiceNumber += "001";
+    // }
+    // try to create invoice from invoice service
+    // try {
+    let invoiceNumber = await invoiceService.generateInvoiceNumber();
+        const invoice = await invoiceService.createInvoiceWithItems({
+            client_id: client.id,
+            invoice_number: invoiceNumber,
+            invoice_date: new Date(),
+            subtotal: 270,
+            total_amount: 270,
+            paid_amount: 270,
+            remaining_amount: 0,
+            status: "paid",
+            notes: "Invoice for maintenance visit and parts",
+            created_by: employeeUser.id,
+            technical_visit_id: technicalVisit.id,
+        }, [
+            {
+                item_type: "candle",
+                item_id: candleType1.id,
+                quantity: 2,
+                unit_price: 20,
+                total_price: 40,
+                item_name: candleType1.name,
+                description: 'PP Sediment Filter - 2 units',
+            },
+            {
+                item_type: "spare_part",
+                item_id: highPressureSparePart.id,
+                quantity: 1,
+                unit_price: 250,
+                total_price: 250,
+                item_name: highPressureSparePart.name,
+                description: 'High Pressure sensor - 1 unit',
+            },
+            {
+                item_type: "service",
+                quantity: 1,
+                unit_price: 100,
+                total_price: 100,
+                item_name: 'Maintenance Service',
+                description: 'Maintenance Service for Filter-X 7 Stage',
+            }
+        ]);
+        console.log("Invoice created.");
+    // } catch (error) {
+    //     console.error("Error creating invoice:", error);
+    // }
+
+    
     console.log("Invoice created.");
 
     // Create Invoice Items
-    await InvoiceItem.bulkCreate([
-      {
-        invoice_id: invoice.id,
-        item_type: "candle",
-        item_id: candleType1.id,
-        quantity: 1,
-        unit_price: 20,
-        total_price: 20,
-        item_name: candleType1.name,
-      },
-      {
-        invoice_id: invoice.id,
-        item_type: "spare_part",
-        item_id: highPressureSparePart.id,
-        quantity: 1,
-        unit_price: 250,
-        total_price: 250,
-        item_name: highPressureSparePart.name,
-      },
-    ]);
-    console.log("Invoice Items created.");
+    // await InvoiceItem.bulkCreate([
+    //   {
+    //     invoice_id: invoice.id,
+    //     item_type: "candle",
+    //     item_id: candleType1.id,
+    //     quantity: 2,
+    //     unit_price: 20,
+    //     total_price: 40,
+    //     item_name: candleType1.name,
+    //   },
+    //   {
+    //     invoice_id: invoice.id,
+    //     item_type: "spare_part",
+    //     item_id: highPressureSparePart.id,
+    //     quantity: 1,
+    //     unit_price: 250,
+    //     total_price: 250,
+    //     item_name: highPressureSparePart.name,
+    //   },
+    // ]);
+    // console.log("Invoice Items created.");
 
 
     // Create Daily Assignment
     await DailyAssignment.create({
       technician_id: technician.id,
-      assignment_date: new Date(),
+      assignment_date: new Date("2022-04-15"),
       assignment_type: "technical_visit",
       client_id: client.id,
+      filter_id: nonRoFilter.id,
+      visit_id: technicalVisit.id,
+      description: "Maintenance visit for client A",
+      start_time: "09:00",
+      end_time: "11:00",
       priority: "high",
       notes: "Scheduled maintenance for client A",
       status: "completed",
@@ -808,6 +870,28 @@ const seedDatabase = async () => {
       created_by: employeeUser.id,
     });
     console.log("Daily Assignment created.");
+
+    // Create another Daily Assignment for technician 2
+    await DailyAssignment.create({
+      technician_id: technician2.id,
+      assignment_date: new Date("2022-04-15"),
+      assignment_type: "installment_collection",
+      client_id: client.id,
+      filter_id: nonRoFilter.id,
+      installment_id: installment.id,
+      description: "Installment collection for client A",
+      start_time: "12:00",
+      end_time: "13:00",
+      priority: "medium",
+      notes: "Collect installment payment from client A",
+      status: "completed",
+      collected_amount: 500,
+      commission_amount: 7.5, // 1.5% of 500
+      created_by: employeeUser.id,
+    });
+    console.log("Daily Assignment for technician 2 created.");
+
+
 
     // Create Visit Rating
     await VisitRating.create({
@@ -831,7 +915,7 @@ const seedDatabase = async () => {
       request_type: "maintenance",
       subject: "Filter not working",
       description: "My filter stopped working suddenly.",
-      preferred_date: new Date(new Date().setDate(new Date().getDate() + 2)),
+      preferred_date: new Date(new Date("2022-04-15").setDate(new Date("2022-04-15").getDate() + 2)),
       preferred_time_from: "10:00",
       preferred_time_to: "12:00",
       is_emergency: true,
@@ -843,7 +927,7 @@ const seedDatabase = async () => {
     // Create Technician Daily Summary
     await TechnicianDailySummary.create({
       technician_id: technician.id,
-      summary_date: new Date(),
+      summary_date: new Date("2022-04-15"),
       total_assignments: 1,
       completed_assignments: 1,
       postponed_assignments: 0,

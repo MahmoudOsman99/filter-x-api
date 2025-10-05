@@ -42,6 +42,14 @@ module.exports = {
       address: {
         type: Sequelize.TEXT,
       },
+      longitude: {
+        type: Sequelize.DECIMAL(10, 7),
+        comment: 'Longitude coordinate',
+      },
+      latitude: {
+        type: Sequelize.DECIMAL(10, 7),
+        comment: 'Latitude coordinate',
+      },
       location: {
         type: Sequelize.TEXT,
       },

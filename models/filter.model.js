@@ -11,15 +11,15 @@ const Filter = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-    client_id: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      comment: "معرف العميل",
-      references: {
-        model: Clients,
-        key: "id",
-      },
-    },
+    // client_id: {
+    //   type: DataTypes.INTEGER,
+    //   allowNull: false,
+    //   comment: "معرف العميل",
+    //   references: {
+    //     model: Clients,
+    //     key: "id",
+    //   },
+    // },
     name: {
       type: DataTypes.STRING(200),
       allowNull: false,
@@ -101,13 +101,12 @@ const Filter = sequelize.define(
       { fields: ["is_ro"] },
       { fields: ["installation_date"] },
       { fields: ["supplier_id"] },
-      { fields: ["client_id"] },
     ],
   }
 );
 
 Filter.belongsTo(Supplier, { foreignKey: "supplier_id" });
-Filter.belongsTo(Clients, { foreignKey: "client_id" });
+// Filter.belongsTo(Clients, { foreignKey: "client_id" });
 
 module.exports = Filter;
 

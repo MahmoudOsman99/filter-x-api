@@ -41,6 +41,14 @@ const Client = sequelize.define(
       type: DataTypes.TEXT,
       comment: "الموقع الجغرافي أو تفاصيل الموقع",
     },
+    longitude: {
+      type: DataTypes.DECIMAL(10, 7),
+      comment: "خط الطول",
+    },
+    latitude: {
+      type: DataTypes.DECIMAL(10, 7),
+      comment: "خط العرض",
+    },
     governorate_id: {
       type: DataTypes.INTEGER,
       allowNull: false,

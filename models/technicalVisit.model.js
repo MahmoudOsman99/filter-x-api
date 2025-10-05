@@ -75,6 +75,8 @@ const TechnicalVisit = sequelize.define(
     ph: {
       type: DataTypes.DECIMAL(2, 1),
       comment: "نسبة الحموضة بعد الصيانة",
+      min: 5.0,
+      max: 15.0,
     },
     total_cost: {
       type: DataTypes.DECIMAL(10, 2),
