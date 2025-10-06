@@ -33,22 +33,71 @@ const reportRoutes = require("./routes/report.routes");
 // const dueVisitsRoutes = require("./routes/dueVisits.routes");
 const dueVisitsRoutes = require("./routes/dueVisits.routes");
 const supplierRoutes = require("./routes/supplier.routes");
+const adminRoutes = require("./routes/admin.routes");
+const homeScreenRoutes = require("./routes/homeScreen.routes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Import admin controller for system-wide middleware
+const adminController = require("./controllers/admin.controller");
+const securityService = require("./services/securityService");
+
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https:"],
+    },
+  },
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+    preload: true
+  }
+}));
+
+// Apply maintenance mode check to all routes
+app.use(adminController.checkMaintenanceMode);
+
+// Apply comprehensive security validation
+app.use(securityService.validateRequest.bind(securityService));
 
 // Using morgan to log the requestes
 app.use(morgan('dev'));
 
-// Rate limiting
+// Rate limiting with enhanced security
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again later.',
+  message: {
+    status: 'error',
+    message: 'Too many requests from this IP, please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => {
+    // Skip rate limiting for admin emergency actions
+    return req.path.includes('/admin/system/action') && req.user?.role === 'admin';
+  }
 });
+
+// Stricter rate limiting for admin routes
+const adminLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 50, // limit admin routes to 50 requests per windowMs
+  message: {
+    status: 'error', 
+    message: 'Admin rate limit exceeded. Please slow down.',
+    retryAfter: '15 minutes'
+  }
+});
+
 app.use('/api/', limiter);
+app.use('/api/v1/admin/', adminLimiter);
 
 // Logging middleware
 app.use(requestLogger);
@@ -90,6 +139,8 @@ app.use("/api/v1/technician-daily-summaries", technicianDailySummaryRoutes);
 app.use("/api/v1/reports", reportRoutes);
 app.use("/api/v1/due-visits", dueVisitsRoutes);
 app.use("/api/v1/suppliers", supplierRoutes);
+app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/home", homeScreenRoutes);
 
 // Error handling middleware
 app.use(errorHandler);
@@ -113,5 +164,15 @@ const startServer = async () => {
     process.exit(1);
   }
 };
+
+
+// const crypto = require('crypto');
+// const userId = 1; // your admin user id
+// const action = 'emergency_stop'; // or 'emergency_stop', etc.
+// const timeWindow = Math.floor(Date.now() / 300000);
+// const confirmationToken = crypto.createHash('sha256')
+//   .update(`${userId}:${action}:${timeWindow}`)
+//   .digest('hex');
+// console.log(confirmationToken);
 
 startServer();

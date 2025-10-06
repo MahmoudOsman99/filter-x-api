@@ -137,6 +137,7 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
 
     // --- Create installment if remaining amount > 0  ---
     console.log(client.name, 'remainingAmount:', remainingAmount);
+    console.log('test to see if req.user is defined:', req.user.id);
     
     if (remainingAmount > 0) {
       await Installment.create({
