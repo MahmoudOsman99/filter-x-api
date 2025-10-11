@@ -83,8 +83,12 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
       //   throw new AppError("Visit details must be provided for maintenance or repair visits", 400);
       // }
     // --- Cost Calculation ---
-    const totalVisitCostForChangedItems = costCalculationService.calculateTotalVisitCostForChangedItems(req.body.visitDetails);
-    const allTotalCost = (totalVisitCostForChangedItems || 0) + (labor_cost || 0);
+    let totalVisitCostForChangedItems = 0;
+    if (req.body.visitDetails) {
+      totalVisitCostForChangedItems = costCalculationService.calculateTotalVisitCostForChangedItems(req.body.visitDetails);
+    }
+    // todo , revise
+    const allTotalCost = (totalVisitCostForChangedItems || 0) + (labor_cost || 0) + (other_cost || 0);
     let paidAmount = paid_amount || 0;
     let remainingAmount = allTotalCost - (discount_amount || 0) - paidAmount;
 

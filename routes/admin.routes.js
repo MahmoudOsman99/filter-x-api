@@ -33,6 +33,12 @@ router.get('/security/dashboard', adminController.getSecurityDashboard);
 router.get('/reports', adminController.getAvailableReports);
 router.post('/reports/generate', adminController.generateReport);
 
+// Notification management endpoints
+router.get('/notifications/overview', adminController.getNotificationOverview);
+router.post('/notifications/broadcast', adminController.broadcastSystemNotification);
+router.delete('/notifications/cleanup', adminController.cleanupExpiredNotifications);
+router.post('/notifications/daily-summary', adminController.sendDailySummaryNotification);
+
 // Emergency system actions (highest security level)
 router.post('/system/action', 
   requireEmergencyPermission(),

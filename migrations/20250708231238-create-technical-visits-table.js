@@ -86,6 +86,11 @@ module.exports = {
         defaultValue: 0,
         comment: "تكلفة المصنعية او الخدمة",
       },
+      other_cost: {
+        type: Sequelize.DECIMAL(10, 2),
+        defaultValue: 0,
+        comment: "تكاليف أخرى",
+      },
       discount_amount: {
         type: Sequelize.DECIMAL(10, 2),
         defaultValue: 0,

@@ -37,5 +37,15 @@ router
     clientController.deleteClient
   );
 
+  // create a route for updating client location
+router
+  .route("/:id/location")
+  .patch(
+    authController.protect,
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN, roles.CLIENT),
+    validate(schemas.updateClientLocationSchema),
+    clientController.updateClientLocation
+  );
+
 module.exports = router;
 

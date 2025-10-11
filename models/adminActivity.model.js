@@ -1,5 +1,6 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
+const User = require("./user.model");
 
 const AdminActivity = sequelize.define('AdminActivity', {
   id: {
@@ -11,7 +12,7 @@ const AdminActivity = sequelize.define('AdminActivity', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'users',
+      model: User,
       key: 'id',
     },
   },
@@ -69,5 +70,6 @@ const AdminActivity = sequelize.define('AdminActivity', {
     },
   ],
 });
+AdminActivity.belongsTo(User, { foreignKey: "admin_id"});
 
 module.exports = AdminActivity;

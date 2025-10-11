@@ -35,6 +35,7 @@ const dueVisitsRoutes = require("./routes/dueVisits.routes");
 const supplierRoutes = require("./routes/supplier.routes");
 const adminRoutes = require("./routes/admin.routes");
 const homeScreenRoutes = require("./routes/homeScreen.routes");
+const notificationRoutes = require("./routes/notification.routes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -141,6 +142,7 @@ app.use("/api/v1/due-visits", dueVisitsRoutes);
 app.use("/api/v1/suppliers", supplierRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/home", homeScreenRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

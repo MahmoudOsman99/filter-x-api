@@ -24,6 +24,11 @@ module.exports = {
         type: Sequelize.DATEONLY,
         allowNull: false,
       },
+      assignment_time: {
+        type: Sequelize.TIME,
+        allowNull: true,
+        comment: "وقت المهمة (إن وجد)",
+      },
       assignment_type: {
         type: Sequelize.ENUM(
           'installment_collection',
@@ -58,6 +63,16 @@ module.exports = {
         allowNull: true,
         references: {
           model: 'technical_visits',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
+      visit_detail_id: {
+        type: Sequelize.INTEGER,
+        allowNull: true,
+        references: {
+          model: 'visit_details',
           key: 'id',
         },
         onUpdate: 'CASCADE',
@@ -107,6 +122,9 @@ module.exports = {
       },
       completion_notes: {
         type: Sequelize.TEXT,
+      },
+      started_at: {
+        type: Sequelize.DATE,
       },
       completed_at: {
         type: Sequelize.DATE,

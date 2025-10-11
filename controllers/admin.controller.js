@@ -10,11 +10,13 @@ const {
   InstallmentPayment,
   Invoice,
   AdminActivity,
+  Notification,  // Add Notification model
   sequelize 
 } = require('../models');
 const { Op } = require('sequelize');
 const AppError = require('../utils/appError');
 const catchAsync = require('../utils/catchAsync');
+const NotificationService = require('../services/notificationService'); // Add notification service
 const crypto = require('crypto');
 const fs = require('fs').promises;
 const path = require('path');
@@ -162,9 +164,9 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
   const twoMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 2, now.getDate());
   
   // Get current month stats
-  // currentRevenue is from other sources like InstallmentPayments, technicalVisits, etc.
+  // currentRevenue is from installment payments and technical visits revenue
 
-  const [currentUsers, currentClients, currentRevenue, currentTechnicalVisitsRevenue] = await Promise.all([
+  const [currentUsers, currentClients, currentInstallmentRevenue, currentTechnicalVisitsRevenue] = await Promise.all([
     User.count({ where: { createdAt: { [Op.gte]: lastMonth } } }),
     Client.count({ where: { createdAt: { [Op.gte]: lastMonth } } }),
     sequelize.query(`
@@ -176,7 +178,7 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
       type: sequelize.QueryTypes.SELECT
     }),
     sequelize.query(`
-      SELECT COALESCE(SUM(payment_amount), 0) as revenue 
+      SELECT COALESCE(SUM(paid_amount), 0) as revenue 
       FROM technical_visits 
       WHERE visit_date >= :date AND status = 'completed'
     `, {
@@ -186,7 +188,7 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
   ]);
   
   // Get previous month stats for growth calculation
-  const [prevUsers, prevClients, prevRevenue] = await Promise.all([
+  const [prevUsers, prevClients, prevInstallmentRevenue, prevTechnicalVisitsRevenue] = await Promise.all([
     User.count({ 
       where: { 
         createdAt: { 
@@ -210,14 +212,27 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
     `, {
       replacements: { startDate: twoMonthsAgo, endDate: lastMonth },
       type: sequelize.QueryTypes.SELECT
+    }),
+    sequelize.query(`
+      SELECT COALESCE(SUM(paid_amount), 0) as revenue 
+      FROM technical_visits 
+      WHERE visit_date >= :startDate AND visit_date < :endDate AND status = 'completed'
+    `, {
+      replacements: { startDate: twoMonthsAgo, endDate: lastMonth },
+      type: sequelize.QueryTypes.SELECT
     })
   ]);
   
   // Calculate growth percentages
   const userGrowth = prevUsers[0] > 0 ? ((currentUsers - prevUsers) / prevUsers) * 100 : 0;
   const clientGrowth = prevClients[0] > 0 ? ((currentClients - prevClients) / prevClients) * 100 : 0;
-  const revenueGrowth = prevRevenue[0].revenue > 0 ? 
-    ((currentRevenue[0].revenue - prevRevenue[0].revenue) / prevRevenue[0].revenue) * 100 : 0;
+  
+  // Calculate total revenue including both installments and technical visits
+  const currentTotalRevenue = parseFloat(currentInstallmentRevenue[0].revenue) + parseFloat(currentTechnicalVisitsRevenue[0].revenue);
+  const prevTotalRevenue = parseFloat(prevInstallmentRevenue[0].revenue) + parseFloat(prevTechnicalVisitsRevenue[0].revenue);
+  
+  const revenueGrowth = prevTotalRevenue > 0 ? 
+    ((currentTotalRevenue - prevTotalRevenue) / prevTotalRevenue) * 100 : 0;
   
   // System load calculation
   const systemLoad = {
@@ -231,7 +246,9 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
     user_growth_percentage: Math.round(userGrowth * 100) / 100,
     active_clients: await Client.count(),
     client_growth_percentage: Math.round(clientGrowth * 100) / 100,
-    total_revenue: parseFloat(currentRevenue[0].revenue),
+    total_revenue: currentTotalRevenue,
+    installment_revenue: parseFloat(currentInstallmentRevenue[0].revenue),
+    technical_visits_revenue: parseFloat(currentTechnicalVisitsRevenue[0].revenue),
     revenue_growth_percentage: Math.round(revenueGrowth * 100) / 100,
     system_load: Math.round((systemLoad.memory.heapUsed / systemLoad.memory.heapTotal) * 100),
     system_load_change: -2.5 // Mock change - implement proper monitoring
@@ -456,6 +473,31 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         ip_address: clientIP,
         risk_level: 'high'
       });
+      
+      // Create notifications for all admin users about emergency stop
+      try {
+        const adminUsers = await User.findAll({
+          where: { role: 'admin', is_active: true, id: { [Op.ne]: req.user.id } }
+        });
+        
+        if (adminUsers.length > 0) {
+          await NotificationService.createBulkNotifications(
+            adminUsers.map(admin => admin.id),
+            {
+              type: 'emergency_alert',
+              title: 'Emergency Stop Activated',
+              message: `Emergency stop was activated by ${req.user.full_name}. All non-admin operations are suspended.`,
+              priority: 'high',
+              category: 'system',
+              actionType: 'navigate',
+              actionUrl: '/admin/system-status',
+              icon: 'alert-triangle'
+            }
+          );
+        }
+      } catch (notificationError) {
+        console.error('Failed to create emergency stop notifications:', notificationError);
+      }
       break;
       
     case 'system_restart':
@@ -545,6 +587,30 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         ip_address: clientIP,
         risk_level: 'medium'
       });
+      
+      // Notify all users about maintenance mode
+      try {
+        const allActiveUsers = await User.findAll({
+          where: { is_active: true, id: { [Op.ne]: req.user.id } }
+        });
+        
+        if (allActiveUsers.length > 0) {
+          await NotificationService.createBulkNotifications(
+            allActiveUsers.map(user => user.id),
+            {
+              type: 'maintenance_alert',
+              title: 'System Maintenance Active',
+              message: 'The system is currently under maintenance. Some features may be unavailable.',
+              priority: 'medium',
+              category: 'system',
+              actionType: 'none',
+              icon: 'settings'
+            }
+          );
+        }
+      } catch (notificationError) {
+        console.error('Failed to create maintenance mode notifications:', notificationError);
+      }
       break;
       
     case 'maintenance_mode_off':
@@ -560,6 +626,30 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         ip_address: clientIP,
         risk_level: 'medium'
       });
+      
+      // Notify all users that maintenance is complete
+      try {
+        const allActiveUsers = await User.findAll({
+          where: { is_active: true, id: { [Op.ne]: req.user.id } }
+        });
+        
+        if (allActiveUsers.length > 0) {
+          await NotificationService.createBulkNotifications(
+            allActiveUsers.map(user => user.id),
+            {
+              type: 'maintenance_complete',
+              title: 'Maintenance Complete',
+              message: 'System maintenance has been completed. All features are now available.',
+              priority: 'medium',
+              category: 'system',
+              actionType: 'none',
+              icon: 'check-circle'
+            }
+          );
+        }
+      } catch (notificationError) {
+        console.error('Failed to create maintenance complete notifications:', notificationError);
+      }
       break;
       
     case 'clear_cache':
@@ -730,5 +820,413 @@ exports.trackRequest = (req, res, next) => {
   
   next();
 };
+
+// Notification Management Endpoints
+/**
+ * GET SYSTEM NOTIFICATIONS OVERVIEW
+ * 
+ * Get statistics about system notifications for admin dashboard
+ */
+exports.getNotificationOverview = catchAsync(async (req, res, next) => {
+  const { clientIP } = validateSecureAccess(req);
+  checkRateLimit(`notifications_overview_${req.user.id}_${clientIP}`);
+  
+  // Get notification statistics
+  const [
+    totalNotifications,
+    unreadNotifications,
+    notificationsByPriority,
+    notificationsByCategory,
+    recentNotifications
+  ] = await Promise.all([
+    Notification.count(),
+    Notification.count({ where: { is_read: false } }),
+    Notification.findAll({
+      attributes: [
+        'priority',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+      ],
+      group: ['priority'],
+      raw: true
+    }),
+    Notification.findAll({
+      attributes: [
+        'category',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+      ],
+      group: ['category'],
+      raw: true
+    }),
+    Notification.findAll({
+      order: [['created_at', 'DESC']],
+      limit: 10,
+      include: [{ model: User, attributes: ['full_name', 'role'] }]
+    })
+  ]);
+  
+  await logSecurityEvent('notification_overview_access', { clientIP }, req.user.id);
+  
+  res.status(200).json({
+    status: 'success',
+    data: {
+      overview: {
+        total_notifications: totalNotifications,
+        unread_notifications: unreadNotifications,
+        read_percentage: totalNotifications > 0 
+          ? Math.round(((totalNotifications - unreadNotifications) / totalNotifications) * 100) 
+          : 0
+      },
+      statistics: {
+        by_priority: notificationsByPriority,
+        by_category: notificationsByCategory
+      },
+      recent_notifications: recentNotifications.map(notification => ({
+        id: notification.id,
+        title: notification.title,
+        message: notification.message,
+        priority: notification.priority,
+        category: notification.category,
+        user_name: notification.User?.full_name,
+        user_role: notification.User?.role,
+        created_at: notification.created_at,
+        is_read: notification.is_read
+      }))
+    }
+  });
+});
+
+/**
+ * BROADCAST SYSTEM NOTIFICATION
+ * 
+ * Send a notification to all users or specific user groups
+ */
+exports.broadcastSystemNotification = catchAsync(async (req, res, next) => {
+  const { clientIP } = validateSecureAccess(req);
+  checkRateLimit(`broadcast_${req.user.id}_${clientIP}`);
+  
+  const {
+    title,
+    message,
+    priority = 'medium',
+    category = 'system',
+    target_roles = [], // Empty means all users
+    expires_in_hours,
+    action_type = 'none',
+    action_url
+  } = req.body;
+  
+  if (!title || !message) {
+    return next(new AppError('Title and message are required', 400));
+  }
+  
+  // Get target users
+  let whereClause = { is_active: true };
+  if (target_roles.length > 0) {
+    whereClause.role = { [Op.in]: target_roles };
+  }
+  
+  const targetUsers = await User.findAll({
+    where: whereClause,
+    attributes: ['id']
+  });
+  
+  if (targetUsers.length === 0) {
+    return next(new AppError('No active users found for the specified criteria', 404));
+  }
+  
+  // Calculate expiration date
+  let expiresAt = null;
+  if (expires_in_hours && expires_in_hours > 0) {
+    expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
+  }
+  
+  // Create bulk notifications
+  const notifications = await NotificationService.createBulkNotifications(
+    targetUsers.map(user => user.id),
+    {
+      type: 'system_broadcast',
+      title,
+      message,
+      priority,
+      category,
+      actionType: action_type,
+      actionUrl: action_url,
+      icon: 'megaphone',
+      expiresAt,
+      metadata: {
+        broadcast_by: req.user.id,
+        broadcast_time: new Date(),
+        target_roles: target_roles.length > 0 ? target_roles : ['all']
+      }
+    }
+  );
+  
+  // Log the broadcast activity
+  await AdminActivity.create({
+    admin_id: req.user.id,
+    action_type: 'system_broadcast',
+    description: `System notification broadcast to ${targetUsers.length} users: "${title}"`,
+    ip_address: clientIP,
+    risk_level: 'low',
+    details: JSON.stringify({
+      target_count: targetUsers.length,
+      target_roles: target_roles.length > 0 ? target_roles : ['all'],
+      priority,
+      category
+    })
+  });
+  
+  await logSecurityEvent('system_broadcast', { 
+    clientIP,
+    notification_count: notifications.length,
+    target_roles,
+    title
+  }, req.user.id);
+  
+  res.status(201).json({
+    status: 'success',
+    message: `Notification broadcast to ${targetUsers.length} users successfully`,
+    data: {
+      notifications_created: notifications.length,
+      target_users: targetUsers.length,
+      expires_at: expiresAt
+    }
+  });
+});
+
+/**
+ * CLEANUP EXPIRED NOTIFICATIONS
+ * 
+ * Remove expired notifications from the system
+ */
+exports.cleanupExpiredNotifications = catchAsync(async (req, res, next) => {
+  const { clientIP } = validateSecureAccess(req);
+  checkRateLimit(`cleanup_${req.user.id}_${clientIP}`);
+  
+  const deletedCount = await NotificationService.cleanupExpiredNotifications();
+  
+  // Log the cleanup activity
+  await AdminActivity.create({
+    admin_id: req.user.id,
+    action_type: 'notification_cleanup',
+    description: `Cleaned up ${deletedCount} expired notifications`,
+    ip_address: clientIP,
+    risk_level: 'low'
+  });
+  
+  await logSecurityEvent('notification_cleanup', { 
+    clientIP,
+    deleted_count: deletedCount 
+  }, req.user.id);
+  
+  res.status(200).json({
+    status: 'success',
+    message: `Cleaned up ${deletedCount} expired notifications`,
+    data: {
+      deleted_count: deletedCount,
+      cleanup_time: new Date()
+    }
+  });
+});
+
+/**
+ * AUTO-NOTIFICATION SYSTEM
+ * 
+ * Functions to automatically create notifications for business events
+ */
+
+/**
+ * Trigger notifications when critical system events occur
+ */
+exports.triggerCriticalEventNotification = async (eventType, eventData, triggerUserId) => {
+  try {
+    const adminUsers = await User.findAll({
+      where: { role: 'admin', is_active: true },
+      attributes: ['id']
+    });
+
+    if (adminUsers.length === 0) return;
+
+    let notificationData = {};
+
+    switch (eventType) {
+      case 'high_error_rate':
+        notificationData = {
+          type: 'system_alert',
+          title: 'High Error Rate Detected',
+          message: `System error rate has exceeded threshold: ${eventData.errorRate}% in the last hour`,
+          priority: 'high',
+          category: 'system',
+          actionType: 'navigate',
+          actionUrl: '/admin/system/status',
+          icon: 'alert-triangle'
+        };
+        break;
+
+      case 'database_connection_issue':
+        notificationData = {
+          type: 'system_alert',
+          title: 'Database Connection Issue',
+          message: 'Database connection problems detected. Immediate attention required.',
+          priority: 'high',
+          category: 'system',
+          actionType: 'navigate',
+          actionUrl: '/admin/system/status',
+          icon: 'database'
+        };
+        break;
+
+      case 'security_breach':
+        notificationData = {
+          type: 'security_alert',
+          title: 'Security Breach Detected',
+          message: `Security incident detected: ${eventData.description}`,
+          priority: 'high',
+          category: 'security',
+          actionType: 'navigate',
+          actionUrl: '/admin/security/dashboard',
+          icon: 'shield-alert'
+        };
+        break;
+
+      case 'large_payment_processed':
+        if (eventData.amount >= 10000) { // Large payment threshold
+          notificationData = {
+            type: 'business_alert',
+            title: 'Large Payment Processed',
+            message: `Payment of ${eventData.amount} EGP processed for client ${eventData.clientName}`,
+            priority: 'medium',
+            category: 'business',
+            actionType: 'navigate',
+            actionUrl: `/admin/payments/${eventData.paymentId}`,
+            icon: 'credit-card'
+          };
+        }
+        break;
+
+      default:
+        return; // Unknown event type
+    }
+
+    if (Object.keys(notificationData).length > 0) {
+      await NotificationService.createBulkNotifications(
+        adminUsers.map(admin => admin.id),
+        {
+          ...notificationData,
+          metadata: {
+            event_type: eventType,
+            trigger_user: triggerUserId,
+            event_data: eventData,
+            auto_generated: true
+          }
+        }
+      );
+
+      // Log the auto-notification
+      await AdminActivity.create({
+        admin_id: triggerUserId || null,
+        action_type: 'auto_notification',
+        description: `Auto-notification triggered for ${eventType}`,
+        details: JSON.stringify(eventData),
+        risk_level: notificationData.priority === 'high' ? 'high' : 'medium'
+      });
+    }
+  } catch (error) {
+    console.error('Error creating critical event notification:', error);
+  }
+};
+
+/**
+ * Daily summary notification for admins
+ */
+exports.sendDailySummaryNotification = catchAsync(async (req, res, next) => {
+  const { clientIP } = validateSecureAccess(req);
+  
+  // Get today's stats
+  const today = new Date();
+  const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  
+  const [
+    newUsers,
+    newClients, 
+    totalRevenue,
+    errorCount,
+    newClientRequests
+  ] = await Promise.all([
+    User.count({ where: { created_at: { [Op.gte]: startOfDay } } }),
+    Client.count({ where: { created_at: { [Op.gte]: startOfDay } } }),
+    sequelize.query(`
+      SELECT COALESCE(SUM(payment_amount), 0) as revenue 
+      FROM installment_payments 
+      WHERE payment_date >= :date AND status = 'paid'
+    `, {
+      replacements: { date: startOfDay },
+      type: sequelize.QueryTypes.SELECT
+    }),
+    systemState.errorCount,
+    sequelize.query(`
+      SELECT COUNT(*) as count 
+      FROM client_requests 
+      WHERE created_at >= :date
+    `, {
+      replacements: { date: startOfDay },
+      type: sequelize.QueryTypes.SELECT
+    })
+  ]);
+
+  const adminUsers = await User.findAll({
+    where: { role: 'admin', is_active: true },
+    attributes: ['id']
+  });
+
+  if (adminUsers.length > 0) {
+    const summaryMessage = `Daily Summary (${today.toDateString()}):
+• New Users: ${newUsers}
+• New Clients: ${newClients}
+• Revenue: ${parseFloat(totalRevenue[0].revenue).toFixed(2)} EGP
+• System Errors: ${errorCount}
+• New Requests: ${newClientRequests[0].count}`;
+
+    await NotificationService.createBulkNotifications(
+      adminUsers.map(admin => admin.id),
+      {
+        type: 'daily_summary',
+        title: 'Daily Business Summary',
+        message: summaryMessage,
+        priority: 'low',
+        category: 'business',
+        actionType: 'navigate',
+        actionUrl: '/admin/dashboard',
+        icon: 'bar-chart',
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // Expires in 24 hours
+        metadata: {
+          stats: {
+            new_users: newUsers,
+            new_clients: newClients,
+            revenue: parseFloat(totalRevenue[0].revenue),
+            errors: errorCount,
+            requests: newClientRequests[0].count
+          },
+          date: today.toISOString()
+        }
+      }
+    );
+  }
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Daily summary notifications sent',
+    data: {
+      recipients: adminUsers.length,
+      summary: {
+        new_users: newUsers,
+        new_clients: newClients,
+        revenue: parseFloat(totalRevenue[0].revenue),
+        errors: errorCount,
+        requests: newClientRequests[0].count
+      }
+    }
+  });
+});
 
 module.exports = exports;

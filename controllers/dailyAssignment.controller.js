@@ -6,8 +6,8 @@ const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 
 exports.getAllDailyAssignments = factory.getAll(DailyAssignment, [
-  { model: Technician },
-  { model: Client },
+  { model: Technician, attributes: ['name', 'phone'] },
+  { model: Client, attributes: ['name', "cardNumber", 'phone', 'phone2', 'address', 'latitude', 'longitude'] },
   { model: TechnicalVisit },
   { model: Installment },
   { model: User, attributes: ['full_name', 'role'] },

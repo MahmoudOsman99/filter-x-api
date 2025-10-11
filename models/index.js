@@ -25,6 +25,8 @@ const ClientRequest = require("./clientRequest.model");
 const TechnicianDailySummary = require("./technicianDailySummary.model");
 const ClientContractDetails = require("./clientContract.model");
 const AdminActivity = require("./adminActivity.model");
+const Notification = require("./notification.model");
+const RefreshToken = require("./refreshToken.model");
 
 // Define Associations
 // Governorate associations
@@ -47,9 +49,14 @@ User.hasMany(Invoice, { foreignKey: "created_by" });
 User.hasMany(InstallmentPayment, { foreignKey: "employee_id" });
 User.hasMany(DailyAssignment, { foreignKey: "created_by" });
 User.hasMany(AdminActivity, { foreignKey: "admin_id" });
+User.hasMany(Notification, { foreignKey: "user_id" });
+User.hasMany(RefreshToken, { foreignKey: "user_id" });
 
 // AdminActivity associations
 AdminActivity.belongsTo(User, { foreignKey: "admin_id", as: "Admin" });
+
+// Notification associations
+Notification.belongsTo(User, { foreignKey: "user_id" });
 
 // Technician associations
 Technician.hasMany(TechnicalVisit, { foreignKey: "technician_id" });
@@ -153,6 +160,8 @@ module.exports = {
   ClientRequest,
   TechnicianDailySummary,
   AdminActivity,
+  Notification,
+  RefreshToken,
 };
 
 

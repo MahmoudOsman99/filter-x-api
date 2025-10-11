@@ -93,6 +93,11 @@ const TechnicalVisit = sequelize.define(
       defaultValue: 0,
       comment: "تكلفة المصنعية او الخدمة",
     },
+    other_cost: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0,
+      comment: "تكاليف أخرى",
+    },
      discount_amount: {
       type: DataTypes.DECIMAL(10, 2),
       defaultValue: 0,
