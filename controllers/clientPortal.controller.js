@@ -2,6 +2,7 @@ const { Client, Filter, Product, Installment, TechnicalVisit, ClientRequest, Vis
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 const ClientContractDetails = require("../models/clientContract.model");
+const notificationService = require("../services/notificationService");
 
 exports.getClientProfile = catchAsync(async (req, res, next) => {
   const user_id = req.user.id;
@@ -327,6 +328,10 @@ exports.rateTechnicalVisit = catchAsync(async (req, res, next) => {
   if (existingRating) {
     return next(new AppError("This visit has already been rated.", 400));
   }
+  // create notification for technician about new rating
+  notificationService.sendNewRatingNotificationToTechnician(visit.technician_id, visit.id);
+  // create a notification for an admin user about new rating
+  notificationService.sendNewRatingNotificationToAdmin(visit.id);
 
   const newRating = await VisitRating.create({
     visit_id: visit.id,

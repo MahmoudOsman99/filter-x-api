@@ -45,7 +45,7 @@ exports.generateTechnicianPerformanceReport = async (startDate, endDate) => {
     //     [Op.between]: [startDate, endDate],
     //   },
     // },
-    include: [{ model: Technician, attributes: { exclude: ['createdAt', 'updatedAt', 'salary', 'user_id'] } }],
+    include: [{ model: Technician, attributes: { exclude: ['created_at', 'updated_at', 'salary', 'user_id'] } }],
   });
   // console.log('summaries...', summaries);
 
@@ -66,24 +66,40 @@ exports.generateTechnicianPerformanceReport = async (startDate, endDate) => {
 
 exports.generateInstallmentReport = async () => {
   const installments = await Installment.findAll({
-    include: [{ model: Client }, { model: Product }, { model: Filter }, { model: TechnicalVisit }, { model: Filter }, { model: InstallmentPayment }],
+    include: [
+      { model: Client },
+      { model: Product },
+      { model: Filter },
+      { model: TechnicalVisit },
+      { model: Filter },
+      { model: InstallmentPayment },
+    ],
   });
 
   const reportData = installments.map((installment) => ({
     id: installment.id,
-    client_name: installment.Client ? installment.Client.full_name : null,
+    client_name: installment.Client ? installment.Client.name : null,
+    client_card_number: installment.Client ? installment.Client.cardNumber : null,
     product_name: installment.Product ? installment.Product.name : null,
+    product_id: installment.Product ? installment.Product.id : null,
     filter_name: installment.Filter ? installment.Filter.name : null,
+    filter_id: installment.Filter ? installment.Filter.id : null,
     technical_visit_id: installment.technical_visit_id,
     installment_type: installment.installment_type,
     selling_price: parseFloat(installment.selling_price),
     total_amount: parseFloat(installment.total_amount),
-    // paid_amount: parseFloat(installment.paid_amount),
     paid_amount: installment.InstallmentPayments ? installment.InstallmentPayments.reduce((acc, payment) => acc + parseFloat(payment.payment_amount || 0), 0) : 0,
     remaining_amount: parseFloat(installment.remaining_amount),
     status: installment.status,
     start_date: installment.start_date,
     end_date: installment.end_date,
+    payments_history: installment.InstallmentPayments ? installment.InstallmentPayments.map(payment => ({
+      id: payment.id,
+      payment_date: payment.payment_date,
+      payment_method: payment.payment_method,
+      payment_amount: parseFloat(payment.payment_amount),
+      notes: payment.notes,
+    })) : [],
   }));
 
   return reportData;

@@ -65,6 +65,12 @@ const createClientSchema = Joi.object({
   client_type: Joi.string().valid('individual', 'company').default('individual'),
 });
 
+// create a schema for updating client location
+const updateClientLocationSchema = Joi.object({
+  latitude: Joi.number().required(),
+  longitude: Joi.number().required(),
+});
+
 // مخطط إنشاء فني
 const createTechnicianSchema = Joi.object({
   user_id: Joi.number().integer().positive().required(),

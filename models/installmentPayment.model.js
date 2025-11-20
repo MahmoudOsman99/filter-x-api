@@ -4,6 +4,7 @@ const sequelize = require("../config/database");
 const Installment = require("./installment.model");
 const Technician = require("./technician.model");
 const User = require("./user.model");
+const Client = require("./client.model");
 
 const InstallmentPayment = sequelize.define(
   "InstallmentPayment",
@@ -19,6 +20,15 @@ const InstallmentPayment = sequelize.define(
       comment: "معرف القسط",
       references: {
         model: Installment,
+        key: "id",
+      },
+    },
+    client_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      comment: "معرف العميل",
+      references: {
+        model: Client,
         key: "id",
       },
     },
@@ -40,6 +50,11 @@ const InstallmentPayment = sequelize.define(
     reference_number: {
       type: DataTypes.STRING(100),
       comment: "رقم المرجع",
+    },
+    status: {
+      type: DataTypes.ENUM("pending", "paid", "failed", "refunded"),
+      defaultValue: "paid",
+      comment: "حالة الدفع",
     },
     notes: {
       type: DataTypes.TEXT,
@@ -88,6 +103,7 @@ InstallmentPayment.belongsTo(Installment, { foreignKey: "installment_id" });
 InstallmentPayment.belongsTo(Technician, { foreignKey: "collector_id" });
 InstallmentPayment.belongsTo(User, { foreignKey: "created_by" });
 InstallmentPayment.belongsTo(User, { foreignKey: "employee_id" });
+InstallmentPayment.belongsTo(Client, { foreignKey: "client_id" });
 
 module.exports = InstallmentPayment;
 

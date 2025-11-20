@@ -31,6 +31,11 @@ const DailyAssignment = sequelize.define(
       allowNull: false,
       comment: "تاريخ المهمة",
     },
+    assignment_time: {
+      type: DataTypes.TIME,
+      allowNull: true,
+      comment: "وقت المهمة (إن وجد)",
+    },
     assignment_type: {
       type: DataTypes.ENUM(
         "installment_collection",
@@ -66,6 +71,15 @@ const DailyAssignment = sequelize.define(
       comment: "معرف الزيارة (إن وجد)",
       references: {
         model: TechnicalVisit,
+        key: "id",
+      },
+      onDelete: "SET NULL",
+    },
+    visit_detail_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف تفاصيل الزيارة (إن وجد)",
+      references: {
+        model: "visit_details",
         key: "id",
       },
       onDelete: "SET NULL",
@@ -121,6 +135,10 @@ const DailyAssignment = sequelize.define(
     completion_notes: {
       type: DataTypes.TEXT,
       comment: "ملاحظات الإنجاز",
+    },
+    started_at: {
+      type: DataTypes.DATE,
+      comment: "وقت البدء",
     },
     completed_at: {
       type: DataTypes.DATE,

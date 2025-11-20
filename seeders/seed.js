@@ -30,6 +30,7 @@ const bcrypt = require("bcryptjs");
 const { roles } = require("../config/roles");
 const { date } = require("joi");
 const ClientContractDetails = require('../models/clientContract.model');
+const { assign } = require("nodemailer/lib/shared");
 
 const seedDatabase = async () => {
   try {
@@ -80,31 +81,31 @@ const seedDatabase = async () => {
       },
       {
         setting_key: "spare_part_change",
-        setting_value: 20,
+        setting_value: 20.0,
         description: "Commission for each spare part change",
         category: "technical",
       },
       {
         setting_key: "installment_payment_collection",
-        setting_value: 1.5,
+        setting_value: 15.0,
         description: "Commission percentage for installment collections",
         category: "financial",
       },
       {
         setting_key: "installation",
-        setting_value: 100,
+        setting_value: 100.0,
         description: "Fixed commission for installation visits",
         category: "technical",
       },
       {
         setting_key: "visit_bonus",
-        setting_value: 10,
+        setting_value: 10.0,
         description: "Fixed bonus for each completed visit",
         category: "technical",
       },
       {
         setting_key: "special_bonus",
-        setting_value: 50,
+        setting_value: 50.0,
         description: "Special bonus for exceptional performance",
         category: "general",
       },
@@ -460,13 +461,14 @@ const seedDatabase = async () => {
       client_id: client2.id,
       technician_id: technician.id,
       filter_id: nonRoFilter.id,
+      labor_cost: 100,
+      other_cost: 200,
       total_cost_for_changed_items: 2300,
-      labor_cost: 200,
-      total_cost: 2500,
+      total_cost: 2600,
       discount_amount: 50,
-      remaining_afterdiscount: 2450,
+      remaining_after_discount: 2550,
       paid_amount: 1000,
-      remaining_amount: 1450,
+      remaining_amount: 1550,
       tds: 90,
       ph: 7.2,
       visit_date: new Date(),
@@ -515,13 +517,14 @@ const seedDatabase = async () => {
       technician_id: technician.id,
       filter_id: roFilter.id,
       visit_date: new Date(),
-      total_cost: 600,
-      labor_cost: 100,
-      total_cost_for_changed_items: 500,
-      discount_amount: 50,
-      remaining_afterdiscount: 450,
+      labor_cost: 150,
+      other_cost: 30,
+      total_cost_for_changed_items: 230,
+      total_cost: 410,
+      discount_amount: 10,
+      remaining_after_discount: 400,
       paid_amount: 150,
-      remaining_amount: 300,
+      remaining_amount: 250,
       tds: 150,
       ph: 7.5,
       visit_type: "maintenance",
@@ -733,6 +736,7 @@ const seedDatabase = async () => {
     // Create an Installment Payment
     await InstallmentPayment.create({
       installment_id: installment.id,
+      client_id: installment.client_id,
       payment_amount: 500,
       payment_date: new Date(),
       payment_method: "cash",
@@ -747,6 +751,7 @@ const seedDatabase = async () => {
     // Create an Installment Payment for installment 2
     await InstallmentPayment.create({
       installment_id: installment2.id,
+      client_id: installment2.client_id,
       payment_amount: 550,
       payment_date: new Date(
         new Date("2022-04-15").setMonth(new Date("2022-04-15").getMonth() - 2)
@@ -855,16 +860,18 @@ const seedDatabase = async () => {
     await DailyAssignment.create({
       technician_id: technician.id,
       assignment_date: new Date("2022-04-15"),
+      assignment_time: "10:00",
       assignment_type: "technical_visit",
       client_id: client.id,
       filter_id: nonRoFilter.id,
       visit_id: technicalVisit.id,
+      visit_detail_id: 1, // assuming visit detail ID 1 exists
       description: "Maintenance visit for client A",
       start_time: "09:00",
       end_time: "11:00",
       priority: "high",
       notes: "Scheduled maintenance for client A",
-      status: "completed",
+      status: "pending",
       collected_amount: 300,
       commission_amount: 20,
       created_by: employeeUser.id,
@@ -875,6 +882,7 @@ const seedDatabase = async () => {
     await DailyAssignment.create({
       technician_id: technician2.id,
       assignment_date: new Date("2022-04-15"),
+      assignment_time: "12:00",
       assignment_type: "installment_collection",
       client_id: client.id,
       filter_id: nonRoFilter.id,
@@ -884,11 +892,69 @@ const seedDatabase = async () => {
       end_time: "13:00",
       priority: "medium",
       notes: "Collect installment payment from client A",
-      status: "completed",
+      status: "pending",
       collected_amount: 500,
       commission_amount: 7.5, // 1.5% of 500
       created_by: employeeUser.id,
     });
+    DailyAssignment.create({
+      technician_id: technician2.id,
+      assignment_date: new Date(),
+      assignment_time: "14:00",
+      assignment_type: "installment_collection",
+      client_id: client2.id,
+      filter_id: roFilter.id,
+      installment_id: installment2.id,
+      description: "Installment collection for client B",
+      start_time: "14:00",
+      end_time: "15:00",
+      priority: "medium",
+      notes: "Collect installment payment from client B",
+      status: "pending",
+      collected_amount: 550,
+      commission_amount: 8.25, // 1.5% of 550
+      created_by: employeeUser.id,
+    });
+    DailyAssignment.bulkCreate([
+      {
+        technician_id: technician2.id,
+        assignment_date: new Date(),
+        assignment_time: "16:00",
+        assignment_type: "technical_visit",
+        client_id: client2.id,
+        filter_id: roFilter.id,
+        visit_id: technicalVisit2.id,
+        visit_detail_id: 2, // assuming visit detail ID 2 exists
+        description: "Maintenance visit for client B",
+        start_time: "16:00",
+        end_time: "18:00",
+        priority: "high",
+        notes: "Scheduled maintenance for client B",
+        status: "pending",
+        collected_amount: 150,
+        commission_amount: 15,
+        created_by: employeeUser.id,
+      },
+      {
+        technician_id: technician2.id,
+        assignment_date: new Date(),
+        assignment_time: "19:00",
+        assignment_type: "technical_visit",
+        client_id: client.id,
+        filter_id: nonRoFilter.id,
+        visit_id: technicalVisit.id,
+        visit_detail_id: 1, // assuming visit detail ID 1 exists
+        description: "Follow-up visit for client A",
+        start_time: "19:00",
+        end_time: "20:00",
+        priority: "low",
+        notes: "Follow-up maintenance for client A",
+        status: "pending",
+        collected_amount: 0,
+        commission_amount: 0,
+        created_by: employeeUser.id,
+      },
+    ]);
     console.log("Daily Assignment for technician 2 created.");
 
 
