@@ -51,6 +51,11 @@ const InstallmentPayment = sequelize.define(
       type: DataTypes.STRING(100),
       comment: "رقم المرجع",
     },
+    status: {
+      type: DataTypes.ENUM("pending", "paid", "failed", "refunded"),
+      defaultValue: "paid",
+      comment: "حالة الدفع",
+    },
     notes: {
       type: DataTypes.TEXT,
       comment: "ملاحظات",

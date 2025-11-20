@@ -1,4 +1,4 @@
-const { permissions } = require("../config/roles");
+const { permissions, roles } = require("../config/roles");
 const AppError = require("../utils/appError");
 const crypto = require('crypto');
 
@@ -28,7 +28,7 @@ exports.restrictToSecureAdmin = () => {
       }
 
       // Role verification
-      if (req.user.role !== 'admin') {
+      if (req.user.role !== roles.ADMIN) {
         await logSecurityViolation(req, 'insufficient_privileges', req.user.id);
         return next(new AppError("Admin privileges required.", 403));
       }
@@ -144,7 +144,7 @@ exports.requireEmergencyPermission = () => {
   return async (req, res, next) => {
     try {
       // Must be admin first
-      if (!req.user || req.user.role !== 'admin') {
+      if (!req.user || req.user.role !== roles.ADMIN) {
         await logSecurityViolation(req, 'emergency_unauthorized', req.user?.id);
         return next(new AppError("Emergency actions require admin privileges.", 403));
       }

@@ -22,7 +22,7 @@ const RefreshToken = sequelize.define(
     token: {
       type: DataTypes.STRING(512),
       allowNull: false,
-      unique: true,
+    //   unique: true,
       comment: "رمز التحديث المشفر",
     },
     expires_at: {

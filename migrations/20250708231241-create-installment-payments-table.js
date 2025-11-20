@@ -45,6 +45,10 @@ module.exports = {
       reference_number: {
         type: Sequelize.STRING(100),
       },
+      status: {
+        type: Sequelize.ENUM('pending', 'paid', 'failed', 'refunded'),
+        defaultValue: 'paid',
+      },
       notes: {
         type: Sequelize.TEXT,
       },

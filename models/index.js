@@ -27,6 +27,7 @@ const ClientContractDetails = require("./clientContract.model");
 const AdminActivity = require("./adminActivity.model");
 const Notification = require("./notification.model");
 const RefreshToken = require("./refreshToken.model");
+const SecurityEvent = require("./securityEvent.model");
 
 // Define Associations
 // Governorate associations
@@ -51,6 +52,8 @@ User.hasMany(DailyAssignment, { foreignKey: "created_by" });
 User.hasMany(AdminActivity, { foreignKey: "admin_id" });
 User.hasMany(Notification, { foreignKey: "user_id" });
 User.hasMany(RefreshToken, { foreignKey: "user_id" });
+User.hasMany(SecurityEvent, { foreignKey: "user_id", as: "SecurityEvents" });
+User.hasMany(SecurityEvent, { foreignKey: "resolved_by", as: "ResolvedSecurityEvents" });
 
 // AdminActivity associations
 AdminActivity.belongsTo(User, { foreignKey: "admin_id", as: "Admin" });
@@ -162,6 +165,7 @@ module.exports = {
   AdminActivity,
   Notification,
   RefreshToken,
+  SecurityEvent,
 };
 
 

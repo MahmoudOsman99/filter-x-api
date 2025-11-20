@@ -11,6 +11,7 @@ const {
   Invoice,
   AdminActivity,
   Notification,  // Add Notification model
+  SecurityEvent,  // Add SecurityEvent model
   sequelize 
 } = require('../models');
 const { Op } = require('sequelize');
@@ -22,6 +23,8 @@ const fs = require('fs').promises;
 const path = require('path');
 const os = require('os');
 const { roles } = require('../config/roles');
+const reportService = require('../services/report.service');
+const securityService = require('../services/securityService');
 
 // System state management
 let systemState = {
@@ -97,21 +100,130 @@ const checkRateLimit = (identifier) => {
   rateLimitStore.set(identifier, recentRequests);
 };
 
-const logSecurityEvent = async (type, details, userId) => {
-  const logEntry = {
-    id: crypto.randomUUID(),
-    type,
-    details,
-    userId,
-    timestamp: new Date(),
-    ip: details.clientIP,
-    userAgent: details.userAgent
+const logSecurityEvent = async (type, details, userId, req = null) => {
+  try {
+    // Determine severity based on event type
+    const getSeverity = (eventType) => {
+      const criticalEvents = ['emergency_stop', 'system_breach', 'privilege_escalation', 'malicious_request'];
+      const highEvents = ['unauthorized_access', 'suspicious_user_agent', 'brute_force_attempt', 'system_restart'];
+      const mediumEvents = ['rate_limit_exceeded', 'login_failure', 'admin_action'];
+      
+      if (criticalEvents.includes(eventType)) return 'critical';
+      if (highEvents.includes(eventType)) return 'high';
+      if (mediumEvents.includes(eventType)) return 'medium';
+      return 'low';
+    };
+
+    // Create security event in database
+    const securityEvent = await SecurityEvent.create({
+      event_type: type,
+      severity: getSeverity(type),
+      user_id: userId,
+      ip_address: details.clientIP,
+      user_agent: details.userAgent,
+      endpoint: req ? req.originalUrl : null,
+      http_method: req ? req.method : null,
+      status_code: null, // Will be set by response middleware
+      request_id: req ? req.headers['x-request-id'] || crypto.randomUUID() : null,
+      session_id: req ? req.sessionID : null,
+      description: getEventDescription(type, details),
+      metadata: {
+        details,
+        timestamp: new Date(),
+        source: 'admin_controller'
+      },
+      threat_indicators: getThreatIndicators(type, details),
+      source_system: 'filter-x-api'
+    });
+
+    // Also log to console for immediate visibility during development
+    console.log('SECURITY EVENT:', {
+      id: securityEvent.id,
+      type,
+      severity: securityEvent.severity,
+      userId,
+      ip: details.clientIP,
+      timestamp: new Date()
+    });
+    
+    return securityEvent;
+  } catch (error) {
+    console.error('Failed to log security event:', error.message);
+    // Fallback to console logging if database fails
+    console.log('SECURITY EVENT (FALLBACK):', {
+      id: crypto.randomUUID(),
+      type,
+      details,
+      userId,
+      timestamp: new Date(),
+      ip: details.clientIP,
+      userAgent: details.userAgent
+    });
+    return null;
+  }
+};
+
+const getEventDescription = (eventType, details) => {
+  const descriptions = {
+    dashboard_access: `Dashboard accessed from IP ${details.clientIP}`,
+    reports_access: `Reports section accessed from IP ${details.clientIP}`,
+    emergency_stop: `Emergency stop activated from IP ${details.clientIP}`,
+    system_restart: `System restart initiated from IP ${details.clientIP}`,
+    maintenance_mode_on: `Maintenance mode activated from IP ${details.clientIP}`,
+    maintenance_mode_off: `Maintenance mode deactivated from IP ${details.clientIP}`,
+    unauthorized_access: `Unauthorized access attempt from IP ${details.clientIP}`,
+    rate_limit_exceeded: `Rate limit exceeded from IP ${details.clientIP}`,
+    suspicious_user_agent: `Suspicious user agent detected: ${details.userAgent}`,
+    malicious_request: `Malicious request detected from IP ${details.clientIP}`,
+    security_dashboard_access: `Security dashboard accessed from IP ${details.clientIP}`,
+    system_breach: `System breach detected from IP ${details.clientIP}`,
+    admin_action: details.action ? `Admin action: ${details.action} from IP ${details.clientIP}` : `Admin action from IP ${details.clientIP}`
   };
   
-  // In production, save to database and external security log
-  console.log('SECURITY EVENT:', logEntry);
+  return descriptions[eventType] || `Security event: ${eventType} from IP ${details.clientIP}`;
+};
+
+const getThreatIndicators = (eventType, details) => {
+  const indicators = {};
   
-  return logEntry;
+  // Add threat indicators based on event type
+  if (eventType === 'suspicious_user_agent' && details.userAgent) {
+    indicators.suspicious_patterns = [];
+    const maliciousPatterns = [/sqlmap/i, /nikto/i, /nessus/i, /burp/i, /havij/i];
+    maliciousPatterns.forEach(pattern => {
+      if (pattern.test(details.userAgent)) {
+        indicators.suspicious_patterns.push(pattern.toString());
+      }
+    });
+  }
+  
+  if (eventType === 'rate_limit_exceeded') {
+    indicators.rate_limit_info = {
+      requests_count: details.requestCount || 'unknown',
+      time_window: details.timeWindow || '15 minutes'
+    };
+  }
+  
+  if (details.clientIP) {
+    indicators.ip_reputation = {
+      ip: details.clientIP,
+      is_private: isPrivateIP(details.clientIP),
+      is_localhost: details.clientIP.includes('127.0.0.1') || details.clientIP.includes('::1')
+    };
+  }
+  
+  return Object.keys(indicators).length > 0 ? indicators : null;
+};
+
+const isPrivateIP = (ip) => {
+  const privateRanges = [
+    /^10\./,
+    /^172\.(1[6-9]|2[0-9]|3[0-1])\./,
+    /^192\.168\./,
+    /^::1$/,
+    /^::ffff:127\./
+  ];
+  return privateRanges.some(range => range.test(ip));
 };
 
 const validateEmergencyAction = (action, userId) => {
@@ -156,7 +268,7 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
   const { clientIP } = validateSecureAccess(req);
   checkRateLimit(`overview_${req.user.id}_${clientIP}`);
   
-  await logSecurityEvent('dashboard_access', { clientIP }, req.user.id);
+  await logSecurityEvent('dashboard_access', { clientIP }, req.user.id, req);
   
   // Calculate date ranges for growth percentages
   const now = new Date();
@@ -167,8 +279,16 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
   // currentRevenue is from installment payments and technical visits revenue
 
   const [currentUsers, currentClients, currentInstallmentRevenue, currentTechnicalVisitsRevenue] = await Promise.all([
-    User.count({ where: { createdAt: { [Op.gte]: lastMonth } } }),
-    Client.count({ where: { createdAt: { [Op.gte]: lastMonth } } }),
+    User.count({ where: { created_at: { [Op.gte]: lastMonth } } }),
+    Client.count({ where: { created_at: { [Op.gte]: lastMonth } } }),
+    // get installment payments revenue in orm way
+    // InstallmentPayment.sum('payment_amount', {
+    //   where: {
+    //     payment_date: { [Op.gte]: lastMonth },
+    //     status: 'paid'
+    //   }
+    // }),
+
     sequelize.query(`
       SELECT COALESCE(SUM(payment_amount), 0) as revenue 
       FROM installment_payments 
@@ -177,6 +297,7 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
       replacements: { date: lastMonth },
       type: sequelize.QueryTypes.SELECT
     }),
+
     sequelize.query(`
       SELECT COALESCE(SUM(paid_amount), 0) as revenue 
       FROM technical_visits 
@@ -191,7 +312,7 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
   const [prevUsers, prevClients, prevInstallmentRevenue, prevTechnicalVisitsRevenue] = await Promise.all([
     User.count({ 
       where: { 
-        createdAt: { 
+        created_at: { 
           [Op.gte]: twoMonthsAgo,
           [Op.lt]: lastMonth 
         } 
@@ -199,7 +320,7 @@ exports.getDashboardOverview = catchAsync(async (req, res, next) => {
     }),
     Client.count({ 
       where: { 
-        createdAt: { 
+        created_at: { 
           [Op.gte]: twoMonthsAgo,
           [Op.lt]: lastMonth 
         } 
@@ -357,45 +478,68 @@ exports.getPerformanceMetrics = catchAsync(async (req, res, next) => {
 exports.getAvailableReports = catchAsync(async (req, res, next) => {
   const { clientIP } = validateSecureAccess(req);
   checkRateLimit(`reports_${req.user.id}_${clientIP}`);
-  
-  const reports = [
-    {
-      id: 'revenue_report',
-      name: 'Revenue Report',
-      description: 'Monthly revenue and profit analysis with security audit',
-      type: 'financial',
-      last_generated: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      is_available: true
-    },
-    {
-      id: 'security_audit',
-      name: 'Security Audit Report',
-      description: 'Comprehensive security analysis and threat assessment',
-      type: 'security',
-      last_generated: new Date(Date.now() - 6 * 60 * 60 * 1000),
-      is_available: true
-    },
-    {
-      id: 'client_analytics',
-      name: 'Client Analytics',
-      description: 'Client behavior analysis with privacy protection',
-      type: 'analytics',
-      last_generated: new Date(Date.now() - 12 * 60 * 60 * 1000),
-      is_available: true
-    },
-    {
-      id: 'system_performance',
-      name: 'System Performance Report',
-      description: 'Detailed system performance and vulnerability assessment',
-      type: 'technical',
-      last_generated: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      is_available: true
-    }
-  ];
+
+  await logSecurityEvent('reports_access', { clientIP }, req.user.id, req);
+  reports = [];
+  // create real reports if founded with actual data
+  const clientReport = await reportService.generateClientReport();
+  if (clientReport) {
+    reports.push(clientReport);
+  }
+
+  // Create additional reports as needed
+  const technicianReport = await reportService.generateTechnicianPerformanceReport();
+  if (technicianReport) {
+    reports.push(technicianReport);
+  }
+
+  const revenueReport = await reportService.generateInstallmentReport();
+  if (revenueReport) {
+    reports.push(revenueReport);
+  }
+
+  // const reports = [
+  //   {
+  //     id: 'revenue_report',
+  //     name: 'Revenue Report',
+  //     description: 'Monthly revenue and profit analysis with security audit',
+  //     type: 'financial',
+  //     last_generated: new Date(Date.now() - 24 * 60 * 60 * 1000),
+  //     is_available: true
+  //   },
+  //   {
+  //     id: 'security_audit',
+  //     name: 'Security Audit Report',
+  //     description: 'Comprehensive security analysis and threat assessment',
+  //     type: 'security',
+  //     last_generated: new Date(Date.now() - 6 * 60 * 60 * 1000),
+  //     is_available: true
+  //   },
+  //   {
+  //     id: 'client_analytics',
+  //     name: 'Client Analytics',
+  //     description: 'Client behavior analysis with privacy protection',
+  //     type: 'analytics',
+  //     last_generated: new Date(Date.now() - 12 * 60 * 60 * 1000),
+  //     is_available: true
+  //   },
+  //   {
+  //     id: 'system_performance',
+  //     name: 'System Performance Report',
+  //     description: 'Detailed system performance and vulnerability assessment',
+  //     type: 'technical',
+  //     last_generated: new Date(Date.now() - 2 * 60 * 60 * 1000),
+  //     is_available: true
+  //   }
+  // ];
   
   res.status(200).json({
     status: 'success',
-    data: reports
+    data: {
+      clientsReports: reports[0],
+      techniciansReports: reports[1],
+      revenueReports: reports[2]
+    }
   });
 });
 
@@ -455,7 +599,7 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
   };
   emergencyActionLog.push(emergencyLog);
   
-  await logSecurityEvent('emergency_action', { action, clientIP, userAgent }, req.user.id);
+  await logSecurityEvent('admin_action', { action, clientIP, userAgent }, req.user.id, req);
   
   let result = false;
   let message = '';
@@ -472,6 +616,19 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         description: `Emergency stop activated by admin ${req.user.full_name}`,
         ip_address: clientIP,
         risk_level: 'high'
+      });
+      await SecurityEvent.create({
+        event_type: 'emergency_stop',
+        severity: 'critical',
+        user_id: req.user.id,
+        ip_address: clientIP,
+        user_agent: userAgent,
+        description: `Emergency stop activated by admin ${req.user.full_name}`,
+        metadata: {
+          timestamp: new Date(),
+          source: 'admin_controller'
+        },
+        source_system: 'filter-x-api'
       });
       
       // Create notifications for all admin users about emergency stop
@@ -551,6 +708,21 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         
         // 5. Reload JWT secret if changed
         process.env.JWT_SECRET = require('../config/jwt').secret;
+
+        // store in security events log
+       await SecurityEvent.create({
+          event_type: 'system_restart',
+          severity: 'critical',
+          user_id: req.user.id,
+          ip_address: clientIP,
+          user_agent: userAgent,
+          description: `System restart performed by admin ${req.user.full_name}`,
+          metadata: {
+            timestamp: new Date(),
+            source: 'admin_controller'
+          },
+          source_system: 'filter-x-api'
+        });
         
         // 6. Log successful restart
         await logSecurityEvent('system_restart_completed', { 
@@ -586,6 +758,19 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         description: `Maintenance mode activated by admin ${req.user.full_name}`,
         ip_address: clientIP,
         risk_level: 'medium'
+      });
+      await SecurityEvent.create({
+        event_type: 'maintenance_mode_on',
+        severity: 'high',
+        user_id: req.user.id,
+        ip_address: clientIP,
+        user_agent: userAgent,
+        description: `Maintenance mode activated by admin ${req.user.full_name}`,
+        metadata: {
+          timestamp: new Date(),
+          source: 'admin_controller'
+        },
+        source_system: 'filter-x-api'
       });
       
       // Notify all users about maintenance mode
@@ -625,6 +810,19 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         description: `Maintenance mode deactivated by admin ${req.user.full_name}`,
         ip_address: clientIP,
         risk_level: 'medium'
+      });
+      await SecurityEvent.create({
+        event_type: 'maintenance_mode_off',
+        severity: 'medium',
+        user_id: req.user.id,
+        ip_address: clientIP,
+        user_agent: userAgent,
+        description: `Maintenance mode deactivated by admin ${req.user.full_name}`,
+        metadata: {
+          timestamp: new Date(),
+          source: 'admin_controller'
+        },
+        source_system: 'filter-x-api'
       });
       
       // Notify all users that maintenance is complete
@@ -666,7 +864,19 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         ip_address: clientIP,
         risk_level: 'low'
       });
-
+      await SecurityEvent.create({
+        event_type: 'clear_cache',
+        severity: 'low',
+        user_id: req.user.id,
+        ip_address: clientIP,
+        user_agent: userAgent,
+        description: `Application cache cleared by admin ${req.user.full_name}`,
+        metadata: {
+          timestamp: new Date(),
+          source: 'admin_controller'
+        },
+        source_system: 'filter-x-api'
+      });
       break;
       
     case 'backup_database':
@@ -681,6 +891,19 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         description: `Database backup initiated by admin ${req.user.full_name}`,
         ip_address: clientIP,
         risk_level: 'medium'
+      });
+      await SecurityEvent.create({
+        event_type: 'backup_database',
+        severity: 'medium',
+        user_id: req.user.id,
+        ip_address: clientIP,
+        user_agent: userAgent,
+        description: `Database backup initiated by admin ${req.user.full_name}`,
+        metadata: {
+          timestamp: new Date(),
+          source: 'admin_controller'
+        },
+        source_system: 'filter-x-api'
       });
       break;
       
@@ -697,6 +920,19 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         ip_address: clientIP,
         risk_level: 'high'
       });
+      await SecurityEvent.create({
+        event_type: 'force_logout_all',
+        severity: 'high',
+        user_id: req.user.id,
+        ip_address: clientIP,
+        user_agent: userAgent,
+        description: `All user sessions terminated by admin ${req.user.full_name}`,
+        metadata: {
+          timestamp: new Date(),
+          source: 'admin_controller'
+        },
+        source_system: 'filter-x-api'
+      });
       break;
       
     case 'reset_error_counters':
@@ -712,6 +948,19 @@ exports.performSystemAction = catchAsync(async (req, res, next) => {
         description: `Error counters reset by admin ${req.user.full_name}`,
         ip_address: clientIP,
         risk_level: 'low'
+      });
+      await SecurityEvent.create({
+        event_type: 'reset_error_counters',
+        severity: 'low',
+        user_id: req.user.id,
+        ip_address: clientIP,
+        user_agent: userAgent,
+        description: `Error counters reset by admin ${req.user.full_name}`,
+        metadata: {
+          timestamp: new Date(),
+          source: 'admin_controller'
+        },
+        source_system: 'filter-x-api'
       });
       break;
       
@@ -739,17 +988,21 @@ exports.getSecurityDashboard = catchAsync(async (req, res, next) => {
   const securityStats = securityService.getSecurityStats();
   
   // Get recent security events from database
-  const recentEvents = await AdminActivity.findAll({
+  const recentEvents = await SecurityEvent.findAll({
     where: {
-      action_type: {
+      event_type: {
         [Op.in]: [
           'unauthorized_access', 'suspicious_user_agent', 'malicious_request',
-          'rate_limit_exceeded', 'blocked_ip_access'
+          'rate_limit_exceeded', 'ip_blocked', 'brute_force_attempt',
+          'login_failure', 'emergency_stop', 'system_breach'
         ]
       }
     },
     order: [['created_at', 'DESC']],
-    limit: 20
+    limit: 20,
+    include: [
+      { model: User, as: 'User', attributes: ['id', 'username', 'full_name'] }
+    ]
   });
   
   const securityDashboard = {
@@ -762,11 +1015,18 @@ exports.getSecurityDashboard = catchAsync(async (req, res, next) => {
     },
     recent_security_events: recentEvents.map(event => ({
       id: event.id,
-      type: event.action_type,
+      type: event.event_type,
       description: event.description,
-      risk_level: event.risk_level,
+      severity: event.severity,
       ip_address: event.ip_address,
-      timestamp: event.created_at
+      user_agent: event.user_agent,
+      timestamp: event.created_at,
+      is_resolved: event.is_resolved,
+      user: event.User ? {
+        id: event.User.id,
+        username: event.User.username,
+        full_name: event.User.full_name
+      } : null
     })),
     system_health: {
       firewall_status: 'active',
@@ -776,11 +1036,65 @@ exports.getSecurityDashboard = catchAsync(async (req, res, next) => {
     }
   };
   
-  await logSecurityEvent('security_dashboard_access', { clientIP }, req.user.id);
+  await logSecurityEvent('security_dashboard_access', { clientIP }, req.user.id, req);
   
   res.status(200).json({
     status: 'success',
     data: securityDashboard
+  });
+});
+
+// Get comprehensive security statistics from database
+exports.getSecurityStats = catchAsync(async (req, res, next) => {
+  const { clientIP } = validateSecureAccess(req);
+  checkRateLimit(`security_stats_${req.user.id}_${clientIP}`);
+  
+  const stats = await SecurityEvent.getSecurityStats();
+  
+  await logSecurityEvent('security_stats_access', { clientIP }, req.user.id, req);
+  
+  res.status(200).json({
+    status: 'success',
+    data: stats
+  });
+});
+
+// Get critical security events
+exports.getCriticalEvents = catchAsync(async (req, res, next) => {
+  const { clientIP } = validateSecureAccess(req);
+  checkRateLimit(`critical_events_${req.user.id}_${clientIP}`);
+  
+  const criticalEvents = await SecurityEvent.findCriticalEvents();
+  
+  await logSecurityEvent('critical_events_access', { clientIP }, req.user.id, req);
+  
+  res.status(200).json({
+    status: 'success',
+    data: criticalEvents
+  });
+});
+
+// Resolve a security event
+exports.resolveSecurityEvent = catchAsync(async (req, res, next) => {
+  const { eventId } = req.params;
+  const { resolution_notes } = req.body;
+  
+  const event = await SecurityEvent.findByPk(eventId);
+  if (!event) {
+    return next(new AppError('Security event not found', 404));
+  }
+  
+  await event.resolve(req.user.id, resolution_notes);
+  
+  await logSecurityEvent('security_event_resolved', { 
+    eventId, 
+    resolution_notes 
+  }, req.user.id, req);
+  
+  res.status(200).json({
+    status: 'success',
+    message: 'Security event resolved successfully',
+    data: event
   });
 });
 
@@ -1041,7 +1355,7 @@ exports.cleanupExpiredNotifications = catchAsync(async (req, res, next) => {
 exports.triggerCriticalEventNotification = async (eventType, eventData, triggerUserId) => {
   try {
     const adminUsers = await User.findAll({
-      where: { role: 'admin', is_active: true },
+      where: { role: roles.ADMIN, is_active: true },
       attributes: ['id']
     });
 

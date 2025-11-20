@@ -29,6 +29,11 @@ router.get('/system/status', adminController.getSystemStatus);
 router.get('/performance/metrics', adminController.getPerformanceMetrics);
 router.get('/security/dashboard', adminController.getSecurityDashboard);
 
+// Security event management endpoints
+router.get('/security/stats', adminController.getSecurityStats);
+router.get('/security/events/critical', adminController.getCriticalEvents);
+router.patch('/security/events/:eventId/resolve', adminController.resolveSecurityEvent);
+
 // Reports endpoints
 router.get('/reports', adminController.getAvailableReports);
 router.post('/reports/generate', adminController.generateReport);

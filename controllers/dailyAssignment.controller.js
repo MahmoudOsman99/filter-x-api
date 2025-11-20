@@ -4,6 +4,7 @@ const factory = require("./handlerFactory");
 const dailyAssignmentService = require("../services/dailyAssignment.service");
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
+const { roles } = require("../config/roles");
 
 exports.getAllDailyAssignments = factory.getAll(DailyAssignment, [
   { model: Technician, attributes: ['name', 'phone'] },
@@ -75,13 +76,16 @@ exports.getTechnicianAssignments = catchAsync(async (req, res, next) => {
     return next(new AppError("You are not logged in.", 401));
   }
   const role = req.user.role;
-  if (role !== 'technician') {
+  // log user role for debugging
+  console.log(`User Role: ${role}`);
+  // Only technicians can access their assignments
+  if (role !== roles.TECHNICIAN) {
     return next(new AppError("Access denied. Only technicians can access their assignments.", 403));
   }
 
   // const technicianUserId = req.user.id; // Assuming req.user contains the authenticated user's info
   const technician = await Technician.findOne({ where: { user_id: req.user.id } });
-  // console.log('technician', technician);
+  // console.log(roles.TECHNICIAN, technician);
   // const technicianId = technician ? technician.id : null;
   // console.log('technicianId', technicianId);
 
