@@ -54,10 +54,7 @@ const seedDatabase = async () => {
       { name: "السويس", },
       { name: "الاسماعيلية" },
       { name: "المطرية" },
-      { name: "الجيزة" },
-      { name: "الإسكندرية" },
       { name: "الشرقية" },
-      { name: "الغربية" },
     ]);
     console.log("Governorates created.");
 

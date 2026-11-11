@@ -1,6 +1,6 @@
 
 const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
+const sequelize = require("../config/database").default;
 const Invoice = require("./invoice.model");
 
 const InvoiceItem = sequelize.define(

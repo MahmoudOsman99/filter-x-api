@@ -106,7 +106,7 @@ exports.generateUniqueInvoiceNumber = async () => {
 // by adding the invoice total to the client's total purchases
 // Example:
 exports.createInvoiceWithItems = async (invoiceData, itemsData) => {
-    const sequelize = require("../config/database"); // Adjust the path as necessary
+    const sequelize = require("../config/database").default; // Adjust the path as necessary
 
     const transaction = await sequelize.transaction();
 

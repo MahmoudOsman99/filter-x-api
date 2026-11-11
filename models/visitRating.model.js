@@ -1,6 +1,6 @@
 
 const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
+const sequelize = require("../config/database").default;
 const TechnicalVisit = require("./technicalVisit.model");
 const Client = require("./client.model");
 const Technician = require("./technician.model");
