@@ -185,7 +185,7 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
     });
   } catch (error) {
     await transaction.rollback();
-    next(new AppError(`An error occurred: ${error.message}`, 500));
+    next(error instanceof AppError ? error : new AppError(`An error occurred: ${error.message}`, 500));
   }
 });
 
@@ -251,9 +251,15 @@ exports.updateTechnicalVisit = catchAsync(async (req, res, next) => {
         } else {
           // New detail - create it
           const visitDetail = await technicalVisitService.createVisitDetailAndCommission(
-            detail,
             visitId,
-            transaction
+            {
+              client_id: client_id || existingVisit.client_id,
+              filter_id: filter_id || existingVisit.filter_id,
+              technician_id: technician_id || existingVisit.technician_id,
+              ...detail,
+            },
+            transaction,
+            req.user ? req.user.id : null
           );
           console.log("Created visit detail:", visitDetail.id);
         }
@@ -281,7 +287,7 @@ exports.updateTechnicalVisit = catchAsync(async (req, res, next) => {
     });
   } catch (error) {
     await transaction.rollback();
-    next(new AppError(`An error occurred: ${error.message}`, 500));
+    next(error instanceof AppError ? error : new AppError(`An error occurred: ${error.message}`, 500));
   }
 });
 

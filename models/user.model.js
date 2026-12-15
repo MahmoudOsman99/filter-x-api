@@ -36,6 +36,11 @@ const User = sequelize.define(
       type: DataTypes.STRING(20),
       comment: "رقم الهاتف",
     },
+    salary: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true,
+      comment: "الراتب الأساسي للموظف غير الفني",
+    },
     role: {
       type: DataTypes.ENUM("admin", "manager", "employee", "technician", "client"),
       allowNull: false,

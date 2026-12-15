@@ -28,6 +28,9 @@ const AdminActivity = require("./adminActivity.model");
 const Notification = require("./notification.model");
 const RefreshToken = require("./refreshToken.model");
 const SecurityEvent = require("./securityEvent.model");
+const InventoryMovement = require("./inventoryMovement.model");
+const SalaryPayment = require("./salaryPayment.model");
+const CommissionPayment = require("./commissionPayment.model");
 
 // Define Associations
 // Governorate associations
@@ -54,6 +57,9 @@ User.hasMany(Notification, { foreignKey: "user_id" });
 User.hasMany(RefreshToken, { foreignKey: "user_id" });
 User.hasMany(SecurityEvent, { foreignKey: "user_id", as: "SecurityEvents" });
 User.hasMany(SecurityEvent, { foreignKey: "resolved_by", as: "ResolvedSecurityEvents" });
+User.hasMany(InventoryMovement, { foreignKey: "user_id", as: "InventoryMovements" });
+User.hasMany(SalaryPayment, { foreignKey: "user_id", as: "SalaryPayments" });
+User.hasMany(CommissionPayment, { foreignKey: "paid_by", as: "CommissionPaymentsMade" });
 
 // AdminActivity associations
 AdminActivity.belongsTo(User, { foreignKey: "admin_id", as: "Admin" });
@@ -123,6 +129,9 @@ Invoice.hasMany(InvoiceItem, { foreignKey: "invoice_id" });
 // Product associations
 Product.hasMany(Installment, { foreignKey: "product_id" });
 Product.hasMany(InvoiceItem, { foreignKey: "item_id", constraints: false, scope: { item_type: 'product' } });
+InventoryMovement.belongsTo(User, { foreignKey: "user_id", as: "User" });
+DailyAssignment.belongsTo(User, { foreignKey: "reviewed_by", as: "ReviewedBy" });
+TechnicianCommission.hasMany(CommissionPayment, { foreignKey: "commission_id", as: "Payments" });
 
 // Sync all models with the database
 const syncDatabase = async () => {
@@ -166,6 +175,9 @@ module.exports = {
   Notification,
   RefreshToken,
   SecurityEvent,
+  InventoryMovement,
+  SalaryPayment,
+  CommissionPayment,
 };
 
 

@@ -28,6 +28,7 @@ const InvoiceItem = sequelize.define(
     },
     item_id: {
       type: DataTypes.INTEGER,
+      allowNull: false,
       comment: "معرف العنصر",
     },
     item_name: {

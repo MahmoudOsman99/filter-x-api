@@ -136,6 +136,32 @@ const DailyAssignment = sequelize.define(
       type: DataTypes.TEXT,
       comment: "ملاحظات الإنجاز",
     },
+    needs_additional_items: {
+      type: DataTypes.BOOLEAN,
+      allowNull: true,
+      comment: "هل احتاجت الزيارة إلى قطع أو شمع إضافي",
+    },
+    review_status: {
+      type: DataTypes.ENUM("pending", "approved", "rejected"),
+      allowNull: true,
+      comment: "حالة مراجعة الموظف للزيارة المبدئية",
+    },
+    reviewed_by: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: {
+        model: User,
+        key: "id",
+      },
+    },
+    reviewed_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    review_notes: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
     started_at: {
       type: DataTypes.DATE,
       comment: "وقت البدء",

@@ -1,4 +1,4 @@
-const { TechnicianCommission, CommissionSetting, TechnicalVisit, Technician, User, VisitDetail } = require("../models");
+const { TechnicianCommission, CommissionSetting, TechnicalVisit, Technician, User, VisitDetail, CommissionPayment } = require("../models");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 
@@ -315,39 +315,93 @@ exports.createManualCommissionRecord = catchAsync(async (technician_id, commissi
 //   return totalCommission || 0;
 // });
 
+exports.recordCommissionPayment = async ({
+  commissionId,
+  paidByUserId,
+  amount,
+  paidAt,
+  notes,
+}) => {
+  const paymentDate = paidAt ? new Date(paidAt) : new Date();
+  if (Number.isNaN(paymentDate.getTime())) {
+    throw new AppError("Invalid payment date", 400);
+  }
+  if (notes != null && typeof notes !== "string") {
+    throw new AppError("Payment notes must be a string", 400);
+  }
+
+  return TechnicianCommission.sequelize.transaction(async (transaction) => {
+    const paidByUser = await User.findByPk(paidByUserId, { transaction });
+    if (!paidByUser) throw new AppError("Paid by user not found", 404);
+
+    const commission = await TechnicianCommission.findByPk(commissionId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!commission) throw new AppError("Commission record not found", 404);
+
+    const totalCents = Math.round(Number(commission.commission_amount) * 100);
+    const alreadyPaidCents = Math.round(Number(commission.paid_amount || 0) * 100);
+    const remainingCents = totalCents - alreadyPaidCents;
+    if (!Number.isSafeInteger(totalCents) || totalCents <= 0
+      || !Number.isSafeInteger(alreadyPaidCents) || alreadyPaidCents < 0
+      || alreadyPaidCents > totalCents) {
+      throw new AppError("Commission has an invalid payment balance", 409);
+    }
+    const paymentCents = amount == null
+      ? remainingCents
+      : Math.round(Number(amount) * 100);
+    if (!Number.isFinite(Number(amount == null ? remainingCents / 100 : amount))
+      || !Number.isSafeInteger(paymentCents)
+      || paymentCents <= 0
+      || (amount != null && Math.abs(Number(amount) * 100 - paymentCents) > 1e-7)) {
+      throw new AppError("Payment amount must be positive and have at most two decimals", 400);
+    }
+    if (paymentCents > remainingCents) {
+      throw new AppError("Payment exceeds the unpaid commission balance", 400);
+    }
+
+    const technician = await Technician.findByPk(commission.technician_id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!technician) throw new AppError("Technician not found", 404);
+
+    const payment = await CommissionPayment.create(
+      {
+        commission_id: commission.id,
+        technician_id: technician.id,
+        technician_name: technician.name,
+        amount: (paymentCents / 100).toFixed(2),
+        paid_at: paymentDate,
+        paid_by: paidByUser.id,
+        paid_by_name: paidByUser.full_name || paidByUser.username,
+        notes: notes || null,
+      },
+      { transaction }
+    );
+
+    const newPaidCents = alreadyPaidCents + paymentCents;
+    commission.paid_amount = (newPaidCents / 100).toFixed(2);
+    commission.is_paid = newPaidCents >= totalCents;
+    commission.paid_date = paymentDate;
+    commission.paid_by = paidByUser.id;
+    await commission.save({ transaction });
+
+    technician.paid_commission =
+      (Math.round(Number(technician.paid_commission || 0) * 100) + paymentCents) / 100;
+    await technician.save({ transaction });
+
+    return { commission, payment };
+  });
+};
+
 exports.markCommissionAsPaid = catchAsync(async (commissionId, paidByUserId) => {
-
-
-  if (!paidByUserId || isNaN(paidByUserId)) {
-    throw new AppError("Invalid paid by user ID", 400);
-  }
-
-  // Validate paidByUserId exists
-  const paidByUser = await User.findByPk(paidByUserId);
-  if (!paidByUser) {
-    throw new AppError("Paid by user not found", 404);
-  }
-
-  // Find the commission record
-
-  const commission = await TechnicianCommission.findByPk(commissionId);
-
-  if (!commission) {
-    throw new AppError("Commission record not found", 404);
-  }
-  if (commission.is_paid) {
-    throw new AppError("Commission is already marked as paid", 400);
-  }
-
-  // Mark as paid
-  commission.is_paid = true;
-  commission.paid_date = new Date();
-  commission.paid_amount = commission.commission_amount;
-  commission.paid_by = paidByUserId;
-
-
-  await commission.save();
-
+  const { commission } = await exports.recordCommissionPayment({
+    commissionId,
+    paidByUserId,
+    amount: null,
+  });
   return commission;
 });
 

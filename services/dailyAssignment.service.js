@@ -11,9 +11,10 @@
 // It can be related to collecting installment payments, follow-ups, or other tasks.
 // The installment amount got from the installment model, monthly_installment_amount
 
-const { DailyAssignment, Technician, Client, TechnicalVisit, Installment, Filter, sequelize } = require("../models");
+const { DailyAssignment, Technician, Client, TechnicalVisit, Installment, Filter, User, sequelize } = require("../models");
 const AppError = require("../utils/appError");
 const notificationService = require("./notificationService");
+const technicalVisitService = require("./technicalVisitService");
 
 /**
  * Assign a new task to a technician, now with filter_id as a required field.
@@ -22,7 +23,8 @@ const notificationService = require("./notificationService");
  * - Sets defaults.
  * - Pulls expected_amount from installment if needed.
  */
-exports.assignTaskToTechnician = async (assignmentData) => {
+exports.assignTaskToTechnician = async (assignmentData, createdBy) => {
+  assignmentData = { ...assignmentData };
   // Validate required data
   const requiredFields = ['technician_id', 'client_id', 'assignment_date', 'assignment_type', 'filter_id'];
   for (const field of requiredFields) {
@@ -85,6 +87,22 @@ exports.assignTaskToTechnician = async (assignmentData) => {
   assignmentData.expected_amount = assignmentData.expected_amount || 0;
   assignmentData.collected_amount = assignmentData.collected_amount || 0;
   assignmentData.commission_amount = assignmentData.commission_amount || 0;
+  assignmentData.created_by = createdBy;
+
+  if (["technical_visit", "maintenance"].includes(assignmentData.assignment_type) && !assignmentData.visit_id) {
+    assignmentData.status = "pending";
+    assignmentData.needs_additional_items = null;
+    assignmentData.review_status = "pending";
+    assignmentData.reviewed_by = null;
+    assignmentData.reviewed_at = null;
+    assignmentData.review_notes = null;
+  } else {
+    delete assignmentData.needs_additional_items;
+    delete assignmentData.review_status;
+    delete assignmentData.reviewed_by;
+    delete assignmentData.reviewed_at;
+    delete assignmentData.review_notes;
+  }
 
   // Create assignment
   return DailyAssignment.create(assignmentData);
@@ -94,13 +112,13 @@ exports.assignTaskToTechnician = async (assignmentData) => {
  * Update assignment status (e.g., when a technician completes a task)
  * Optionally updates completion_notes, collected_amount, etc.
  */
-exports.updateAssignmentStatus = async (assignmentId, newStatus, updateFields = {}) => {
-    console.log("updateAssignmentStatus called with:", assignmentId, newStatus, updateFields);
-    console.log(`status is: ${newStatus}`);
-    const transaction = sequelize.transaction();
-    // Fetch the assignment
-    const assignment = await DailyAssignment.findByPk(assignmentId);
-    if (!assignment) throw new AppError("Assignment not found.");
+exports.updateAssignmentStatus = async (assignmentId, newStatus, updateFields = {}) =>
+  sequelize.transaction(async (transaction) => {
+    const assignment = await DailyAssignment.findByPk(assignmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!assignment) throw new AppError("Assignment not found", 404);
 
   assignment.status = newStatus || assignment.status;
   Object.assign(assignment, updateFields);
@@ -115,13 +133,11 @@ exports.updateAssignmentStatus = async (assignmentId, newStatus, updateFields = 
   if (newStatus === "in_progress") {
     // Notification logic can be implemented in the controller where this service is called
       
-    notificationService.sendAssignmentInProgressNotification(assignment, transaction);
+    await notificationService.sendAssignmentInProgressNotification(assignment, transaction);
     assignment.status = "in_progress";
     assignment.started_at = new Date();
     assignment.completed_at = null; // Clear completed_at if re-starting
     assignment.collected_amount = 0; // Reset collected amount if re-starting
-    assignment.save({ transaction });
-    await transaction.commit();
   }
 
   // If marking as completed, set completed_at timestamp
@@ -131,15 +147,268 @@ exports.updateAssignmentStatus = async (assignmentId, newStatus, updateFields = 
     if (updateFields.collected_amount !== undefined) {
       const collected = parseFloat(updateFields.collected_amount);
       if (isNaN(collected) || collected < 0) {
-        throw new AppError("Invalid collected amount.");
+        throw new AppError("Invalid collected amount", 400);
       }
       assignment.collected_amount = collected;
     }
   }
 
-  await assignment.save();
+  await assignment.save({ transaction });
   return assignment;
+  });
+
+exports.updateTechnicianAssignmentStatus = async (assignmentId, userId, update) => {
+  const allowedStatuses = ["pending", "in_progress", "completed", "postponed", "cancelled"];
+  if (!allowedStatuses.includes(update.status)) {
+    throw new AppError("Invalid assignment status", 400);
+  }
+  if (update.completion_notes != null && typeof update.completion_notes !== "string") {
+    throw new AppError("Completion notes must be a string", 400);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const technician = await Technician.findOne({
+      where: { user_id: userId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!technician) throw new AppError("Technician profile not found", 403);
+
+    const assignment = await DailyAssignment.findByPk(assignmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!assignment) throw new AppError("Assignment not found", 404);
+    if (assignment.technician_id !== technician.id) {
+      throw new AppError("You can only update your own assignments", 403);
+    }
+
+    const isPreliminaryVisit =
+      ["technical_visit", "maintenance"].includes(assignment.assignment_type) && !assignment.visit_id;
+    if (update.status === "completed" && isPreliminaryVisit) {
+      if (typeof update.needs_additional_items !== "boolean") {
+        throw new AppError("needs_additional_items must be true or false", 400);
+      }
+      if (!["pending", "in_progress"].includes(assignment.status)
+        && !(assignment.status === "completed" && assignment.review_status === "rejected")) {
+        throw new AppError("This visit cannot be submitted for review in its current state", 409);
+      }
+      assignment.status = "completed";
+      assignment.completed_at = new Date();
+      assignment.completion_notes = update.completion_notes || null;
+      assignment.needs_additional_items = update.needs_additional_items;
+      assignment.review_status = "pending";
+      assignment.reviewed_by = null;
+      assignment.reviewed_at = null;
+      assignment.review_notes = null;
+    } else {
+      assignment.status = update.status;
+      if (update.status === "in_progress") {
+        assignment.started_at = new Date();
+        assignment.completed_at = null;
+      } else if (update.status === "completed") {
+        assignment.completed_at = new Date();
+        if (update.collected_amount !== undefined) {
+          const collectedAmount = Number(update.collected_amount);
+          if (!Number.isFinite(collectedAmount) || collectedAmount < 0) {
+            throw new AppError("Invalid collected amount", 400);
+          }
+          assignment.collected_amount = collectedAmount;
+        }
+      } else if (update.status === "pending" || update.status === "cancelled") {
+        assignment.completed_at = null;
+        assignment.collected_amount = 0;
+      }
+      if (update.completion_notes !== undefined) {
+        assignment.completion_notes = update.completion_notes;
+      }
+    }
+
+    await assignment.save({ transaction });
+    return assignment;
+  });
 };
+
+exports.getTechnicalVisitAssignmentsForReview = () =>
+  DailyAssignment.findAll({
+    where: {
+      assignment_type: ["technical_visit", "maintenance"],
+      status: "completed",
+      review_status: "pending",
+      visit_id: null,
+    },
+    include: [
+      { model: Technician, attributes: ["id", "name", "phone"] },
+      { model: Client, attributes: ["id", "name", "phone", "address"] },
+      { model: Filter, attributes: ["id", "name"] },
+    ],
+    order: [["completed_at", "ASC"]],
+  });
+
+exports.approveTechnicalVisitAssignment = async (assignmentId, reviewerId, data) =>
+  sequelize.transaction(async (transaction) => {
+    const assignment = await DailyAssignment.findByPk(assignmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!assignment) throw new AppError("Assignment not found", 404);
+    if (assignment.status !== "completed" || assignment.review_status !== "pending" || assignment.visit_id) {
+      throw new AppError("Only completed visits waiting for review can be approved", 409);
+    }
+
+    const visitType = data.visit_type || "maintenance";
+    if (!["maintenance", "repair", "installation", "inspection"].includes(visitType)) {
+      throw new AppError("Invalid technical visit type", 400);
+    }
+    const visitDetails = data.visit_details ?? data.visitDetails ?? [];
+    if (!Array.isArray(visitDetails)) {
+      throw new AppError("visitDetails must be an array", 400);
+    }
+    if (assignment.needs_additional_items && visitDetails.length === 0) {
+      throw new AppError("Add the used candles or spare parts before approving this visit", 400);
+    }
+    if (!assignment.needs_additional_items && visitDetails.length > 0) {
+      throw new AppError("The technician reported no additional items for this visit", 400);
+    }
+
+    const employee = await User.findByPk(reviewerId, { transaction });
+    if (!employee) throw new AppError("Reviewing employee not found", 404);
+
+    const laborCost = Number(data.labor_cost || 0);
+    const otherCost = Number(data.other_cost || 0);
+    const discountAmount = Number(data.discount_amount || 0);
+    const paidAmount = Number(data.paid_amount || 0);
+    for (const [label, value] of [
+      ["labor_cost", laborCost],
+      ["other_cost", otherCost],
+      ["discount_amount", discountAmount],
+      ["paid_amount", paidAmount],
+    ]) {
+      if (!Number.isFinite(value) || value < 0) {
+        throw new AppError(`${label} must be a non-negative number`, 400);
+      }
+    }
+
+    const visitDate = data.visit_date || assignment.assignment_date;
+    if (Number.isNaN(Date.parse(visitDate))) {
+      throw new AppError("Invalid visit date", 400);
+    }
+    const visit = await TechnicalVisit.create(
+      {
+        client_id: assignment.client_id,
+        filter_id: assignment.filter_id,
+        technician_id: assignment.technician_id,
+        responsible_employee_id: employee.id,
+        created_by: employee.id,
+        visit_date: visitDate,
+        visit_type: visitType,
+        status: "completed",
+        completed_at: new Date(),
+        tds: data.tds == null ? null : data.tds,
+        ph: data.ph == null ? null : data.ph,
+        notes: data.notes || assignment.completion_notes || null,
+      },
+      { transaction }
+    );
+
+    let itemsCost = 0;
+    for (const detail of visitDetails) {
+      if (!detail || !["candle", "spare_part"].includes(detail.item_type)) {
+        throw new AppError("Each visit detail must be a candle or spare part", 400);
+      }
+      const createdDetail = await technicalVisitService.createVisitDetailAndCommission(
+        visit.id,
+        {
+          client_id: assignment.client_id,
+          filter_id: assignment.filter_id,
+          technician_id: assignment.technician_id,
+          ...detail,
+        },
+        transaction,
+        employee.id
+      );
+      itemsCost += Number(createdDetail.total_price);
+    }
+
+    const totalCost = itemsCost + laborCost + otherCost;
+    if (discountAmount > totalCost) {
+      throw new AppError("Discount cannot exceed the visit total", 400);
+    }
+    if (paidAmount > totalCost - discountAmount) {
+      throw new AppError("Paid amount exceeds the amount due", 400);
+    }
+    const remainingAmount = totalCost - discountAmount - paidAmount;
+    await visit.update(
+      {
+        total_cost_for_changed_items: itemsCost,
+        labor_cost: laborCost,
+        other_cost: otherCost,
+        total_cost: totalCost,
+        discount_amount: discountAmount,
+        remaining_after_discount: totalCost - discountAmount,
+        paid_amount: paidAmount,
+        remaining_amount: remainingAmount,
+      },
+      { transaction }
+    );
+
+    if (remainingAmount > 0) {
+      const startDate = new Date(visitDate);
+      const endDate = new Date(startDate);
+      endDate.setMonth(endDate.getMonth() + 1);
+      await Installment.create(
+        {
+          client_id: assignment.client_id,
+          filter_id: assignment.filter_id,
+          technical_visit_id: visit.id,
+          installment_type: "maintenance_remaining",
+          total_amount: remainingAmount,
+          financed_amount: remainingAmount,
+          monthly_payment: remainingAmount,
+          installment_months: 1,
+          remaining_amount: remainingAmount,
+          paid_amount: 0,
+          start_date: startDate,
+          end_date: endDate,
+          status: "active",
+          created_by: employee.id,
+          notes: `Remaining amount for technical visit ${visit.id}`,
+        },
+        { transaction }
+      );
+    }
+
+    assignment.visit_id = visit.id;
+    assignment.review_status = "approved";
+    assignment.reviewed_by = employee.id;
+    assignment.reviewed_at = new Date();
+    assignment.review_notes = data.review_notes || null;
+    await assignment.save({ transaction });
+
+    return { assignment, visit };
+  });
+
+exports.rejectTechnicalVisitAssignment = async (assignmentId, reviewerId, reviewNotes) =>
+  sequelize.transaction(async (transaction) => {
+    if (reviewNotes != null && typeof reviewNotes !== "string") {
+      throw new AppError("Review notes must be a string", 400);
+    }
+    const assignment = await DailyAssignment.findByPk(assignmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!assignment) throw new AppError("Assignment not found", 404);
+    if (assignment.status !== "completed" || assignment.review_status !== "pending" || assignment.visit_id) {
+      throw new AppError("Only completed visits waiting for review can be rejected", 409);
+    }
+
+    assignment.review_status = "rejected";
+    assignment.reviewed_by = reviewerId;
+    assignment.reviewed_at = new Date();
+    assignment.review_notes = reviewNotes || null;
+    await assignment.save({ transaction });
+    return assignment;
+  });
 
 /**
  * Calculate the total commission for a technician based on completed assignments.

@@ -78,6 +78,10 @@ const Filter = sequelize.define(
       defaultValue: true,
       comment: "هل الفلتر نشط",
     },
+    description: {
+      type: DataTypes.TEXT,
+      comment: "وصف الفلتر",
+    },
     notes: {
       type: DataTypes.TEXT,
       comment: "ملاحظات",

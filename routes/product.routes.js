@@ -20,6 +20,27 @@ router
   .patch(restrictTo(roles.ADMIN, roles.MANAGER), productController.updateProduct)
   .delete(restrictTo(roles.ADMIN), productController.deleteProduct);
 
+router
+  .route("/:id/stock-in")
+  .post(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    productController.addStock
+  );
+
+router
+  .route("/:id/stock-movements")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    productController.getProductStockMovements
+  );
+
+router
+  .route("/stock-movements/:itemType/:itemId")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    productController.getInventoryStockMovements
+  );
+
 module.exports = router;
 
 
