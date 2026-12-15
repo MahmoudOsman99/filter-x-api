@@ -94,7 +94,7 @@ const User = sequelize.define(
       // { fields: ["email"] },
       // { fields: ["role"] },
       // { fields: ["is_active"] },
-    // ],
+    // ], 
   }
 );
 
