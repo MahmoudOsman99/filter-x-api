@@ -1,5 +1,5 @@
 
-const { TechnicianCommission, Technician, VisitDetail, User } = require("../models");
+const { TechnicianCommission, Technician, VisitDetail, User, CommissionPayment } = require("../models");
 const factory = require("./handlerFactory");
 const catchAsync = require("../utils/catchAsync");
 const e = require("express");
@@ -10,14 +10,15 @@ const { Op, literal } = require("sequelize");
 
 exports.getAllTechnicianCommissions = catchAsync(async (req, res, next) => {
   let filter = {};
-  if (req.body.technician_id) filter.technician_id = req.body.technician_id;
-  if (req.body.is_paid !== undefined) filter.is_paid = req.body.is_paid;
+  const filters = req.body || {};
+  if (filters.technician_id) filter.technician_id = filters.technician_id;
+  if (filters.is_paid !== undefined) filter.is_paid = filters.is_paid;
   // create filter for all or any field send in the model and make it dynamic
   // Object.keys(TechnicianCommission.rawAttributes).forEach((key) => {
   //   if (req.body[key] !== undefined) filter[key] = req.body[key];
   // });
   Object.keys(TechnicianCommission.getAttributes()).forEach((key) => {
-    if (req.body[key] !== undefined) filter[key] = req.body[key];
+    if (filters[key] !== undefined) filter[key] = filters[key];
   });
 
   const commissions = await TechnicianCommission.findAll({
@@ -26,6 +27,7 @@ exports.getAllTechnicianCommissions = catchAsync(async (req, res, next) => {
       { model: Technician, attributes: { exclude: ['salary', 'total_commission', 'paid_commission', 'national_id'] } },
       { model: VisitDetail },
       { model: User, attributes: ['id', 'full_name', 'role', 'is_active'] },
+      { model: CommissionPayment, as: "Payments" },
     ],
   });
   res.status(200).json({
@@ -42,6 +44,7 @@ exports.getTechnicianCommissionById = factory.getOne(TechnicianCommission, [
   { model: Technician, attributes: { exclude: ['salary', 'national_id'] } },
   { model: VisitDetail },
   { model: User, attributes: ['id', 'full_name', 'role', 'is_active'] },
+  { model: CommissionPayment, as: "Payments" },
 ]);
 
 // Create commission
@@ -68,12 +71,22 @@ exports.createTechnicianCommission = catchAsync(async (req, res, next) => {
   if (!filter.technician_id) {
     return next(new AppError("Technician ID is required", 400));
   }
-  if (!filter.commission_amount) {
-    return next(new AppError("Commission amount is required", 400));
+  const commissionAmount = Number(filter.commission_amount);
+  if (!Number.isFinite(commissionAmount) || commissionAmount <= 0) {
+    return next(new AppError("Commission amount must be a positive number", 400));
   }
+  filter.commission_amount = commissionAmount;
   if (!filter.commission_date) {
     filter.commission_date = new Date();
   }
+  delete filter.is_paid;
+  delete filter.paid_date;
+  delete filter.paid_amount;
+  delete filter.paid_by;
+  filter.is_paid = false;
+  filter.paid_amount = 0;
+  filter.paid_date = null;
+  filter.paid_by = null;
   // if user tries to create with technician_id, check if the technician exists
   const technician = await Technician.findByPk(filter.technician_id);
   if (!technician) {
@@ -117,11 +130,6 @@ exports.updateTechnicianCommission = catchAsync(async (req, res, next) => {
   // make the filter for variable fields
   let filter = {};
 
-  // if the filter has no fields to update, return error
-  if (Object.keys(filter).length === 0) {
-    return next(new AppError("No valid fields provided for update", 400));
-  }
-
   Object.keys(TechnicianCommission.getAttributes()).forEach((key) => {
     if (req.body[key] !== undefined) filter[key] = req.body[key];
   });
@@ -131,7 +139,9 @@ exports.updateTechnicianCommission = catchAsync(async (req, res, next) => {
   if (filter.paid_amount !== undefined) delete filter.paid_amount;
   if (filter.paid_by !== undefined) delete filter.paid_by;
 
-  //
+  if (Object.keys(filter).length === 0) {
+    return next(new AppError("No valid fields provided for update", 400));
+  }
 
   // if user tries to update technician_id, check if the technician exists
   if (filter.technician_id) {
@@ -139,8 +149,21 @@ exports.updateTechnicianCommission = catchAsync(async (req, res, next) => {
     if (!technician) {
       return next(new AppError("Technician not found", 404));
     }
+    if (Number(filter.technician_id) !== Number(commission.technician_id)
+      && Number(commission.paid_amount || 0) > 0) {
+      return next(new AppError("A commission with recorded payments cannot be reassigned", 409));
+    }
   }
 
+  if (filter.commission_amount !== undefined) {
+    const amount = Number(filter.commission_amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return next(new AppError("Commission amount must be a positive number", 400));
+    }
+    if (amount < Number(commission.paid_amount || 0)) {
+      return next(new AppError("Commission amount cannot be lower than the amount already paid", 400));
+    }
+  }
 
 
   // Update the commission
@@ -153,63 +176,52 @@ exports.updateTechnicianCommission = catchAsync(async (req, res, next) => {
 
 
 exports.markCommissionAsPaid = catchAsync(async (req, res, next) => {
-  let filter = {};
-  // make the filter for variable fields
-  Object.keys(TechnicianCommission.getAttributes()).forEach((key) => {
-    if (req.body[key] !== undefined) filter[key] = req.body[key];
+  const body = req.body || {};
+  const { commission, payment } = await technicianCommissionsService.recordCommissionPayment({
+    commissionId: req.params.id,
+    paidByUserId: req.user.id,
+    amount: body.paid_amount,
+    paidAt: body.paid_date,
+    notes: body.notes,
   });
-  // Validate commission ID
-  if (!req.params.id || isNaN(req.params.id)) {
-    return next(new AppError("Invalid commission ID", 400));
-  }
-  // Validate paidByUserId
-  if (!req.user || !req.user.id) {
-    return next(new AppError("Invalid paid by user ID", 400));
-  }
-  const paidByUserId = req.user.id;
-  // check if paidByUserId exists
-  const paidByUser = await User.findByPk(paidByUserId);
-  if (!paidByUser) {
-    return next(new AppError("Paid by user not found", 404));
-  }
-  // check if commission exists
-  const commission = await TechnicianCommission.findByPk(req.params.id);
-  if (!commission) {
-    return next(new AppError("No commission found with that ID", 404));
-  }
-  // check if the filter has any other fields to update except is_paid, paid_date, paid_amount, paid_by
-  // if (filter.is_paid !== undefined) delete filter.is_paid;
-  // if (filter.paid_date !== undefined) delete filter.paid_date;
-  // if (filter.paid_amount !== undefined) delete filter.paid_amount;
-  // if (filter.paid_by !== undefined) delete filter.paid_by;
-
-  // if (commission.is_paid) {
-  //   return next(new AppError("Commission is already marked as paid", 400));
-  // }
-  // using the service to mark as paid
-  // await technicianCommissionsService.markCommissionAsPaid(commission.id, req.user.id);
-
-  // make is_paid true if paid_amount is equal to commission_amount
-  if (commission.paid_amount && parseFloat(commission.paid_amount) >= parseFloat(commission.commission_amount)) {
-    commission.is_paid = true;
-  }
-  // Mark as paid
-  // commission.is_paid = true;
-  commission.paid_date = filter.paid_date || new Date();
-  commission.paid_amount = filter.paid_amount || commission.commission_amount;
-  commission.paid_by = paidByUserId;
-
-  // check if filter has any other fields to update
-  if (Object.keys(filter).length > 0) {
-    await commission.update(filter);
-  }
-
-  // Save the updated commission
-  await commission.save();
-
   res.status(200).json({
     status: "success",
-    data: commission,
+    data: { commission, payment },
+  });
+});
+
+exports.createCommissionPayment = catchAsync(async (req, res) => {
+  const body = req.body || {};
+  const { commission, payment } = await technicianCommissionsService.recordCommissionPayment({
+    commissionId: req.params.id,
+    paidByUserId: req.user.id,
+    amount: body.amount,
+    paidAt: body.paid_at,
+    notes: body.notes,
+  });
+  res.status(201).json({
+    status: "success",
+    data: { commission, payment },
+  });
+});
+
+exports.getCommissionPayments = catchAsync(async (req, res) => {
+  const commissionId = Number(req.params.id);
+  if (!Number.isSafeInteger(commissionId) || commissionId <= 0) {
+    throw new AppError("Invalid commission ID", 400);
+  }
+  if (!(await TechnicianCommission.findByPk(commissionId))) {
+    throw new AppError("Commission record not found", 404);
+  }
+  const payments = await CommissionPayment.findAll({
+    where: { commission_id: commissionId },
+    include: [{ model: User, as: "PaidBy", attributes: ["id", "username", "full_name"] }],
+    order: [["paid_at", "DESC"]],
+  });
+  res.status(200).json({
+    status: "success",
+    results: payments.length,
+    data: payments,
   });
 });
 

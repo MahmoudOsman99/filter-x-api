@@ -10,11 +10,13 @@ module.exports = {
         primaryKey: true,
         autoIncrement: true,
       },
-      invoice_number: {
-        type: Sequelize.STRING(50),
-        unique: true,
-        allowNull: false,
-      },
+      // invoice_number: {
+      //   // type: Sequelize.STRING(50),
+      //   type: Sequelize.INTEGER,
+      //   // unique: true,
+      //   allowNull: false,
+      //   autoIncrement: true,
+      // },
       client_id: {
         type: Sequelize.INTEGER,
         allowNull: false,

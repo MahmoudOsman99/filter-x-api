@@ -13,12 +13,14 @@ const Invoice = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-    invoice_number: {
-      type: DataTypes.STRING(50),
-      // unique: true,
-      allowNull: false,
-      comment: "رقم الفاتورة",
-    },
+    // invoice_number: {
+    //   // type: DataTypes.STRING(50),
+    //   type: DataTypes.INTEGER,
+    //   // unique: true,
+    //   autoIncrement: true,
+    //   allowNull: false,
+    //   comment: "رقم الفاتورة",
+    // },
     client_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -120,7 +122,7 @@ const Invoice = sequelize.define(
     tableName: "invoices",
     timestamps: false,
     indexes: [
-      { fields: ["invoice_number"] },
+      // { fields: ["invoice_number"] },
       { fields: ["client_id"] },
       { fields: ["invoice_date"] },
       { fields: ["status"] },

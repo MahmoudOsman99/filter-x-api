@@ -26,7 +26,7 @@ module.exports = {
       },
       item_id: {
         type: Sequelize.INTEGER,
-        allowNull: true, // Can be null if item_type is 'service'
+        allowNull: false, // If item_type is 'service', can choise service_id
       },
       item_name: {
         type: Sequelize.STRING(200),

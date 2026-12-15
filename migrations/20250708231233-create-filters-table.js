@@ -68,6 +68,9 @@ module.exports = {
         type: Sequelize.BOOLEAN,
         defaultValue: true,
       },
+      description: {
+        type: Sequelize.TEXT,
+      },
       notes: {
         type: Sequelize.TEXT,
       },

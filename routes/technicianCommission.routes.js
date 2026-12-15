@@ -20,6 +20,17 @@ router
   .patch(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), technicianCommissionController.updateTechnicianCommission)
   .delete(restrictTo(roles.ADMIN), technicianCommissionController.deleteTechnicianCommission);
 
+router
+  .route("/:id/payments")
+  .get(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    technicianCommissionController.getCommissionPayments
+  )
+  .post(
+    restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
+    technicianCommissionController.createCommissionPayment
+  );
+
   router.route("/:id/mark-as-paid")
   .post(
     restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE),
