@@ -16,8 +16,6 @@ exports.createVisitDetailAndCommission = async (
   transaction,
   user_id = null
 ) => {
-  console.log(user_id);
-  
   // Validation if the user not found
   let user = null;
   // Validation if the user not found
@@ -57,9 +55,6 @@ exports.createVisitDetailAndCommission = async (
     lock: transaction.LOCK.UPDATE,
   });
   if (!technician) throw new AppError("Technician not found", 404);
-
-  console.log('Starting createVisitDetailAndCommission with detail.',);
-
 
   // --- Validate existence of candle_type_id or spare_part_id based on item_type ---
 
@@ -182,8 +177,6 @@ exports.createVisitDetailAndCommission = async (
     { total_commission: Number(technician.total_commission || 0) + commissionAmount },
     { transaction }
   );
-  console.log('after create technician commission');
-
   // --- Return the created visit detail ---
   return visitDetail;
 

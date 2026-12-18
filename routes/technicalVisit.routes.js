@@ -18,6 +18,10 @@ router
   // .post(checkPermission('create_technical_visit'), technicalVisitController.createTechnicalVisit);
 
 router
+  .route("/client/:clientId/history")
+  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN), technicalVisitController.getClientVisitHistory);
+
+router
   .route("/:id")
   .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN, roles.CLIENT), technicalVisitController.getOneTechnicalVisitById)
   .patch(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), technicalVisitController.updateTechnicalVisit)

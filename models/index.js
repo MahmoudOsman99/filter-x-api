@@ -31,6 +31,7 @@ const SecurityEvent = require("./securityEvent.model");
 const InventoryMovement = require("./inventoryMovement.model");
 const SalaryPayment = require("./salaryPayment.model");
 const CommissionPayment = require("./commissionPayment.model");
+const Expense = require("./expense.model");
 
 // Define Associations
 // Governorate associations
@@ -74,6 +75,7 @@ Technician.hasMany(DailyAssignment, { foreignKey: "technician_id" });
 Technician.hasMany(VisitRating, { foreignKey: "technician_id" });
 Technician.hasMany(ClientRequest, { foreignKey: "assigned_technician_id" });
 Technician.hasMany(TechnicianDailySummary, { foreignKey: "technician_id" });
+Technician.hasMany(Expense, { foreignKey: "technician_id", as: "Expenses" });
 
 // Client associations
 Client.hasMany(Installment, { foreignKey: "client_id" });
@@ -102,6 +104,7 @@ TechnicalVisit.hasMany(TechnicianCommission, { foreignKey: "visit_id" });
 TechnicalVisit.hasMany(DailyAssignment, { foreignKey: "visit_id" });
 TechnicalVisit.hasOne(VisitRating, { foreignKey: "visit_id" });
 TechnicalVisit.hasMany(ClientRequest, { foreignKey: "visit_id" });
+TechnicalVisit.hasMany(Expense, { foreignKey: "technical_visit_id", as: "Expenses" });
 
 // // VisitDetail associations
 // VisitDetail.belongsTo(TechnicalVisit, { foreignKey: "visit_id", as: "TechnicalVisit" });
@@ -178,6 +181,7 @@ module.exports = {
   InventoryMovement,
   SalaryPayment,
   CommissionPayment,
+  Expense,
 };
 
 

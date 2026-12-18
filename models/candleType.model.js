@@ -16,6 +16,11 @@ const CandleType = sequelize.define(
       allowNull: false,
       comment: "اسم الشمعة",
     },
+     imageUrl: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: "رابط الصورة",
+    },
     position: {
       type: DataTypes.INTEGER,
       allowNull: false,

@@ -14,6 +14,10 @@ module.exports = {
         type: Sequelize.STRING(100),
         allowNull: false,
       },
+       imageUrl: {
+            type: Sequelize.TEXT,
+            allowNull: true,
+          },
       position: {
         type: Sequelize.INTEGER,
         allowNull: false,

@@ -11,7 +11,7 @@
 // It can be related to collecting installment payments, follow-ups, or other tasks.
 // The installment amount got from the installment model, monthly_installment_amount
 
-const { DailyAssignment, Technician, Client, TechnicalVisit, Installment, Filter, User, sequelize } = require("../models");
+const { DailyAssignment, Technician, Client, TechnicalVisit, VisitDetail, CandleType, SparePart, Installment, Filter, User, sequelize } = require("../models");
 const AppError = require("../utils/appError");
 const notificationService = require("./notificationService");
 const technicalVisitService = require("./technicalVisitService");
@@ -453,8 +453,15 @@ exports.getAssignmentsForTechnician = async (technicianId, { date, status } = {}
     include: [
       { model: Client, attributes: ['id', 'name', 'phone', 'phone2', 'address', 'location'] },
       { model: Filter, attributes: ['id', 'name', 'stages_count'] },
-      { model: Installment, attributes: ['id', 'monthly_payment', 'status'] },
-      { model: TechnicalVisit, attributes: ['id', 'visit_type', 'status', 'tds', 'ph'] }
+      { model: Installment, attributes: ['id', 'monthly_payment', 'status', 'remaining_amount'] },
+      {
+        model: TechnicalVisit,
+        attributes: ['id', 'visit_type', 'status', 'visit_date', 'tds', 'ph', 'notes', 'paid_amount', 'remaining_amount'],
+        include: [{
+          model: VisitDetail,
+          include: [{ model: CandleType }, { model: SparePart }]
+        }]
+      }
     ],
     order: [['assignment_date', 'DESC'], ['created_at', 'DESC']]
   });
@@ -480,7 +487,13 @@ exports.getAssignmentById = async (assignmentId) => {
       { model: Technician },
       { model: Client },
       { model: Filter },
-      { model: TechnicalVisit },
+      {
+        model: TechnicalVisit,
+        include: [{
+          model: VisitDetail,
+          include: [{ model: CandleType }, { model: SparePart }]
+        }]
+      },
       { model: Installment }
     ]
   });

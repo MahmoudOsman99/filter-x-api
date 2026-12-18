@@ -14,6 +14,7 @@ router.get("/client-report", reportController.generateClientReport);
 router.get("/technician-performance-report", reportController.generateTechnicianPerformanceReport);
 router.get("/installments-report", reportController.generateInstallmentReport);
 router.get("/stock-report", reportController.generateStockReport);
+router.get("/financial-summary", reportController.generateFinancialSummary);
 
 module.exports = router;
 

@@ -14,14 +14,21 @@ module.exports = {
         type: Sequelize.STRING(200),
         allowNull: false,
       },
+      imageUrl: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
       category: {
-        type: Sequelize.ENUM("high_pressure", "low_pressure", "four_way", "pump", "tank", "faucet", "adaptor", "other"),
+        type: Sequelize.ENUM("high_pressure", "low_pressure", "four_way", "pump", "tank", "faucet", "fitting", "adaptor", "other"),
         allowNull: false,
       },
       country_of_origin: {
         type: Sequelize.ENUM('china', 'taiwan', 'india', "turky", "egypt", 'other'),
       },
       specifications: {
+        type: Sequelize.TEXT,
+      },
+      description: {
         type: Sequelize.TEXT,
       },
       purchase_price: {

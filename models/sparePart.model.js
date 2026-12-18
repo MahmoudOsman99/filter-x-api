@@ -16,8 +16,12 @@ const SparePart = sequelize.define(
       allowNull: false,
       comment: "اسم قطعة الغيار",
     },
+    imageUrl: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
     category: {
-      type: DataTypes.ENUM("high_pressure", "low_pressure", "four_way", "pump", "tank", "faucet", "adaptor", "other"),
+      type: DataTypes.ENUM("high_pressure", "low_pressure", "four_way", "pump", "tank", "faucet", "adaptor", "fitting", "other"),
       allowNull: false,
       comment: "فئة قطعة الغيار",
     },
@@ -26,6 +30,10 @@ const SparePart = sequelize.define(
       comment: "بلد المنشأ",
     },
     specifications: {
+      type: DataTypes.TEXT,
+      comment: "المواصفات (مثل: 100 جالون، 75 جالون)",
+    },
+    description: {
       type: DataTypes.TEXT,
       comment: "المواصفات (مثل: 100 جالون، 75 جالون)",
     },

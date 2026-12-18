@@ -1,5 +1,5 @@
 
-const { Client, TechnicalVisit, Installment, Product, Technician, TechnicianDailySummary, sequelize, Filter, InstallmentPayment } = require("../models");
+const { Client, TechnicalVisit, Installment, Product, Technician, TechnicianDailySummary, sequelize, Filter, InstallmentPayment, Expense, SalaryPayment, CommissionPayment } = require("../models");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 const { Op } = require("sequelize");
@@ -122,6 +122,88 @@ exports.generateStockReport = async () => {
   }));
 
   return reportData;
+};
+
+exports.generateFinancialSummary = async (month) => {
+  const start = `${month}-01`;
+  const endDate = new Date(`${start}T00:00:00.000Z`);
+  endDate.setUTCMonth(endDate.getUTCMonth() + 1);
+  const end = endDate.toISOString().slice(0, 10);
+
+  const [visitRows, installmentRows, expenseRows, salaryRows, commissionRows] = await Promise.all([
+    TechnicalVisit.findAll({
+      attributes: ["paid_amount"],
+      where: {
+        visit_date: { [Op.gte]: start, [Op.lt]: end },
+      },
+    }),
+    InstallmentPayment.findAll({
+      attributes: ["payment_amount"],
+      where: {
+        payment_date: { [Op.gte]: start, [Op.lt]: end },
+        status: "paid",
+      },
+    }),
+    Expense.findAll({
+      attributes: ["category", "amount", "status"],
+      where: {
+        expense_date: { [Op.gte]: start, [Op.lt]: end },
+        status: { [Op.in]: ["approved", "paid"] },
+      },
+    }),
+    SalaryPayment.findAll({
+      attributes: ["amount"],
+      where: {
+        paid_at: { [Op.gte]: `${start} 00:00:00`, [Op.lt]: `${end} 00:00:00` },
+      },
+    }),
+    CommissionPayment.findAll({
+      attributes: ["amount"],
+      where: {
+        paid_at: { [Op.gte]: `${start} 00:00:00`, [Op.lt]: `${end} 00:00:00` },
+      },
+    }),
+  ]);
+
+  const sum = (rows, field) =>
+    rows.reduce((total, row) => total + Number(row[field] || 0), 0);
+
+  const visitIncome = sum(visitRows, "paid_amount");
+  const installmentIncome = sum(installmentRows, "payment_amount");
+  const salaryExpenses = sum(salaryRows, "amount");
+  const commissionExpenses = sum(commissionRows, "amount");
+  const operationalExpenses = expenseRows.reduce(
+    (total, expense) => total + Number(expense.amount || 0),
+    0
+  );
+
+  const expenseBreakdown = {};
+  expenseRows.forEach((expense) => {
+    expenseBreakdown[expense.category] =
+      (expenseBreakdown[expense.category] || 0) + Number(expense.amount || 0);
+  });
+
+  const totalExpenses =
+    operationalExpenses + salaryExpenses + commissionExpenses;
+  const totalIncome = visitIncome + installmentIncome;
+
+  return {
+    month,
+    period: { start_date: start, end_date: end },
+    income: {
+      technical_visits: visitIncome,
+      installment_payments: installmentIncome,
+      total: totalIncome,
+    },
+    expenses: {
+      operational: operationalExpenses,
+      salaries: salaryExpenses,
+      commissions: commissionExpenses,
+      total: totalExpenses,
+      by_category: expenseBreakdown,
+    },
+    net: totalIncome - totalExpenses,
+  };
 };
 
 

@@ -61,8 +61,16 @@ const seedDatabase = async () => {
     const supplier = await Supplier.create({
       name: "Supplier A",
       company_name: "Supplier A Co.",
-      phone: "0123456789",
+      phone: "01000249042",
       email: "supplierA@example.com",
+      governorate_id: governorates[0].id,
+    });
+    const supplier2 = await Supplier.create({
+      name: "A one",
+      company_name: "A one technology",
+      phone: "01096826644",
+      email: "supplierA@example.com",
+      adress: "Banha",
       governorate_id: governorates[0].id,
     });
     console.log("Supplier created.");
@@ -356,6 +364,23 @@ const seedDatabase = async () => {
     });
     console.log("Candle Types created.");
 
+
+    const candle3 = await CandleType.create({
+      name: "Membrane lexpure indian",
+      description: "ممبرين ليكس بيور هندي ٧٥ جالون لفلاتر او انظمة المعالجة فقط RO",
+      position: 4,
+      origin_country: "taiwan",
+      replacement_months: 18,
+      imageUrl: "",
+      
+      current_stock: 15,
+      is_for_ro_only: true,
+      purchase_price: 180,
+      selling_price: 600,
+      country_of_origin: "indian",
+      supplier_id: supplier2.id,
+    });
+
     // Create some Spare Parts
     const fourWaySparePart = await SparePart.create({
       name: "four way valve",
@@ -363,6 +388,9 @@ const seedDatabase = async () => {
       purchase_price: 75,
       selling_price: 150,
       current_stock: 20,
+      imageUrl: "",
+      specifications: "ro",
+      description: "this is a description for this part",
       supplier_id: supplier.id,
       category: "four_way",
       country_of_origin: "taiwan",

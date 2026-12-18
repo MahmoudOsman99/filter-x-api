@@ -37,6 +37,7 @@ const supplierRoutes = require("./routes/supplier.routes");
 const adminRoutes = require("./routes/admin.routes");
 const homeScreenRoutes = require("./routes/homeScreen.routes");
 const notificationRoutes = require("./routes/notification.routes");
+const expenseRoutes = require("./routes/expense.routes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -123,7 +124,7 @@ app.use("/api/v1/clients", clientRoutes);
 app.use("/api/v1/client-portal", clientPortalRoutes);
 app.use("/api/v1/technicians", technicianRoutes);
 app.use("/api/v1/filters", filterRoutes);
-app.use("/api/v1/candle-types", candleTypeRoutes);
+app.use("/api/v1/candles", candleTypeRoutes);
 app.use("/api/v1/spare-parts", sparePartRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/installments", installmentRoutes);
@@ -145,6 +146,7 @@ app.use("/api/v1/suppliers", supplierRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/home", homeScreenRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/expenses", expenseRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

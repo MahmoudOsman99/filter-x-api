@@ -8,13 +8,14 @@ const {
   CandleType,
   SparePart,
   Installment,
+  DailyAssignment,
+  TechnicianCommission,
   sequelize,
 } = require("../models");
 const factory = require("./handlerFactory");
 const catchAsync = require("../utils/catchAsync");
 const AppError = require("../utils/appError");
 const technicalVisitService = require("../services/technicalVisitService");
-const costCalculationService = require("../services/costCalculationService");
 
 exports.getAllTechnicalVisits = factory.getAll(TechnicalVisit, [
   { model: Client, attributes: ['name', 'cardNumber', 'phone', 'phone2', 'address'] },
@@ -29,125 +30,180 @@ exports.getOneTechnicalVisitById = factory.getOne(TechnicalVisit, [
   { model: Client, attributes: ['name', 'cardNumber', 'phone', 'phone2', 'address'] },
   { model: Filter, attributes: { exclude: ['purchase_price'] } },
   { model: Technician, attributes: ['id', 'name'] },
-  { model: VisitDetail },
+  { model: VisitDetail, include: [{ model: CandleType }, { model: SparePart }] },
   { model: User, as: 'ResponsibleEmployee', attributes: ['id', 'full_name'] },
   { model: User, as: 'CreatedBy', attributes: ['id', 'full_name'] }
 ]);
+
+exports.getClientVisitHistory = catchAsync(async (req, res) => {
+  const clientId = Number(req.params.clientId);
+  if (!Number.isInteger(clientId) || clientId <= 0) {
+    throw new AppError("Invalid client_id", 400);
+  }
+
+  const visits = await TechnicalVisit.findAll({
+    where: { client_id: clientId },
+    include: [
+      { model: Filter, attributes: ['id', 'name', 'model'] },
+      { model: Technician, attributes: ['id', 'name', 'phone'] },
+      { model: VisitDetail, include: [{ model: CandleType }, { model: SparePart }] },
+      { model: User, as: 'ResponsibleEmployee', attributes: ['id', 'full_name'] }
+    ],
+    order: [['visit_date', 'DESC'], ['id', 'DESC']],
+    limit: 7
+  });
+
+  res.status(200).json({ status: "success", results: visits.length, data: visits });
+});
 
 exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
   const transaction = await sequelize.transaction();
   try {
     const {
-      client_id, filter_id, technician_id, visit_date,
-      visit_type, status, tds, ph, discount_amount,
-      labor_cost, paid_amount, notes, responsible_employee_id
+      client_id, filter_id, technician_id, visit_date, scheduled_time,
+      visit_type = "maintenance", status = "scheduled", tds, ph,
+      discount_amount, labor_cost, other_cost, paid_amount, notes,
+      responsible_employee_id
     } = req.body;
 
-    // --- Validation ---
-    if (!client_id || !filter_id || !technician_id || !visit_date || !visit_type || !responsible_employee_id) {
+    if (!client_id || !filter_id || !technician_id || !visit_date || !responsible_employee_id) {
       throw new AppError("Missing required fields", 400);
     }
     if (!["installation", "inspection", "maintenance", "repair"].includes(visit_type)) {
       throw new AppError("Invalid visit type", 400);
     }
-    if (status && !["scheduled", "completed", "in_progress", "canceled"].includes(status)) {
+    if (!["scheduled", "completed", "in_progress", "cancelled", "rescheduled"].includes(status)) {
       throw new AppError("Invalid status value", 400);
     }
-    if (isNaN(Date.parse(visit_date))) {
-      throw new AppError("Invalid date format", 400);
-    }
+    if (Number.isNaN(Date.parse(visit_date))) throw new AppError("Invalid date format", 400);
 
     const [filter, client, technician, responsibleEmployee] = await Promise.all([
-      Filter.findByPk(filter_id),
-      Client.findByPk(client_id),
-      Technician.findByPk(technician_id),
-      User.findByPk(responsible_employee_id)
+      Filter.findByPk(filter_id, { transaction }),
+      Client.findByPk(client_id, { transaction }),
+      Technician.findByPk(technician_id, { transaction }),
+      User.findByPk(responsible_employee_id, { transaction })
     ]);
-    // console.log({ client });
     if (!filter) throw new AppError("No filter found with that ID", 404);
     if (!client) throw new AppError("No client found with that ID", 404);
     if (!technician) throw new AppError("No technician found with that ID", 404);
-    if (!responsibleEmployee) throw new AppError("No Employee found with that ID", 404);
+    if (!responsibleEmployee) throw new AppError("No employee found with that ID", 404);
+    if (!req.user) throw new AppError("Authentication is required", 401);
 
-    if (tds && (isNaN(tds) || tds < 0)) throw new AppError("Invalid TDS value", 400);
-    if (ph && (isNaN(ph) || ph < 0 || ph > 14)) throw new AppError("Invalid pH value", 400);
-    if (discount_amount && (isNaN(discount_amount) || discount_amount < 0)) throw new AppError("Invalid discount amount", 400);
-    if (labor_cost && (isNaN(labor_cost) || labor_cost < 0)) throw new AppError("Invalid labor cost", 400);
-    if (paid_amount && (isNaN(paid_amount) || paid_amount < 0)) throw new AppError("Invalid amount paid", 400);
-    // this condition must not be when the status is scheduled or in_progress, beacause the filter may need more candles or spare parts to be changed, so this must be handled in the updateTechnicalVisit method
-    if (status !== "scheduled" && status !== "in_progress" && (visit_type === "maintenance" || visit_type === "repair") && (!req.body.visitDetails || req.body.visitDetails.length === 0)) {
-      throw new AppError("Visit details must be provided for maintenance or repair visits", 400);
+    const visitDetails = Array.isArray(req.body.visitDetails) ? req.body.visitDetails : [];
+    if (["maintenance", "repair"].includes(visit_type) && status === "completed" && visitDetails.length === 0) {
+      throw new AppError("Visit details must be provided for completed maintenance or repair visits", 400);
     }
-      
-      // if ((visit_type === "maintenance" || visit_type === "repair") && (!req.body.visitDetails || req.body.visitDetails.length === 0)) {
-      //   throw new AppError("Visit details must be provided for maintenance or repair visits", 400);
-      // }
-    // --- Cost Calculation ---
-    let totalVisitCostForChangedItems = 0;
-    if (req.body.visitDetails) {
-      totalVisitCostForChangedItems = costCalculationService.calculateTotalVisitCostForChangedItems(req.body.visitDetails);
+
+    for (const [label, value] of [
+      ["tds", tds], ["ph", ph], ["discount_amount", discount_amount],
+      ["labor_cost", labor_cost], ["other_cost", other_cost], ["paid_amount", paid_amount]
+    ]) {
+      if (value != null && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
+        throw new AppError(`Invalid ${label}`, 400);
+      }
     }
-    // todo , revise
-    const allTotalCost = (totalVisitCostForChangedItems || 0) + (labor_cost || 0) + (other_cost || 0);
-    let paidAmount = paid_amount || 0;
-    let remainingAmount = allTotalCost - (discount_amount || 0) - paidAmount;
 
-    console.log({ totalVisitCostForChangedItems, labor_cost, allTotalCost, discount_amount, paidAmount, remainingAmount });
-
-    // Validate discount and paid amounts
-
-    if (discount_amount && discount_amount > allTotalCost)
-      throw new AppError("Discount amount cannot be greater than total cost", 400);
-    if (paid_amount && paid_amount > (allTotalCost - (discount_amount || 0)))
-      throw new AppError("Paid amount cannot be greater than remaining amount after discount", 400);
-
-    // --- Create TechnicalVisit ---
     const newVisit = await TechnicalVisit.create({
       client_id,
       filter_id,
       technician_id,
+      responsible_employee_id,
       visit_date,
+      scheduled_time,
       visit_type,
-      labor_cost,
-      total_cost_for_changed_items: totalVisitCostForChangedItems,
-      total_cost: allTotalCost,
-      discount_amount,
-      remaining_after_discount: allTotalCost - (discount_amount || 0),
-      paid_amount: paidAmount,
-      remaining_amount: remainingAmount,
+      status,
+      completed_at: status === "completed" ? new Date() : null,
+      tds: tds == null ? null : Number(tds),
+      ph: ph == null ? null : Number(ph),
+      labor_cost: Number(labor_cost || 0),
+      other_cost: Number(other_cost || 0),
+      discount_amount: Number(discount_amount || 0),
+      paid_amount: Number(paid_amount || 0),
+      total_cost_for_changed_items: 0,
+      total_cost: 0,
+      remaining_after_discount: 0,
+      remaining_amount: 0,
       notes,
-      status: status || "scheduled",
-      tds: tds || null,
-      ph: ph || null,
-      created_by: req.user ? req.user.id : null,
-      responsible_employee_id
+      created_by: req.user.id
     }, { transaction });
 
-    // --- Create VisitDetails ---
-    for (const detail of req.body.visitDetails || []) {
-      if (!["candle", "spare_part"].includes(detail.item_type)) continue;
-      if (detail.item_type === "candle" && !detail.candle_type_id) continue;
-      if (detail.item_type === "spare_part" && !detail.spare_part_id) continue;
-      console.log("Creating visit detail...", detail);
-      const visitDetail = await technicalVisitService.createVisitDetailAndCommission(
+    if (["scheduled", "in_progress", "completed", "rescheduled"].includes(status)) {
+      const assignmentStatus = status === "in_progress"
+        ? "in_progress"
+        : status === "completed"
+          ? "completed"
+          : status === "rescheduled"
+            ? "postponed"
+            : "pending";
+
+      await DailyAssignment.create({
+        technician_id,
+        assignment_date: visit_date,
+        assignment_time: scheduled_time || null,
+        assignment_type: visit_type === "maintenance" ? "maintenance" : "technical_visit",
+        client_id,
+        filter_id,
+        visit_id: newVisit.id,
+        status: assignmentStatus,
+        priority: "medium",
+        expected_amount: Number(paid_amount || 0),
+        collected_amount: status === "completed" ? Number(paid_amount || 0) : 0,
+        notes: notes || null,
+        completion_notes: status === "completed" ? notes || null : null,
+        needs_additional_items: visitDetails.length > 0 ? true : null,
+        review_status: status === "completed" ? "approved" : "pending",
+        reviewed_by: status === "completed" ? req.user.id : null,
+        reviewed_at: status === "completed" ? new Date() : null,
+        started_at: status === "in_progress" ? new Date() : null,
+        completed_at: status === "completed" ? new Date() : null,
+        created_by: req.user.id
+      }, { transaction });
+    }
+
+    let itemsCost = 0;
+    for (const detail of visitDetails) {
+      if (!detail || !["candle", "spare_part"].includes(detail.item_type)) {
+        throw new AppError("Each visit detail must be a candle or spare part", 400);
+      }
+      const createdDetail = await technicalVisitService.createVisitDetailAndCommission(
         newVisit.id,
         { client_id, filter_id, technician_id, ...detail },
         transaction,
-        req.user ? req.user.id : null,
+        req.user.id
       );
-      console.log("Created visit detail:", visitDetail.id);
-
+      itemsCost += Number(createdDetail.total_price);
     }
 
-    // --- Create installment if remaining amount > 0  ---
-    console.log(client.name, 'remainingAmount:', remainingAmount);
-    console.log('test to see if req.user is defined:', req.user.id);
-    
-    if (remainingAmount > 0) {
+    const laborCost = Number(labor_cost || 0);
+    const otherCost = Number(other_cost || 0);
+    const discountAmount = Number(discount_amount || 0);
+    const paidAmount = Number(paid_amount || 0);
+    const totalCost = itemsCost + laborCost + otherCost;
+    if (discountAmount > totalCost) throw new AppError("Discount amount cannot exceed total cost", 400);
+    if (paidAmount > totalCost - discountAmount) throw new AppError("Paid amount cannot exceed amount due after discount", 400);
+
+    const remainingAfterDiscount = totalCost - discountAmount;
+    const remainingAmount = remainingAfterDiscount - paidAmount;
+    await newVisit.update({
+      total_cost_for_changed_items: itemsCost,
+      labor_cost: laborCost,
+      other_cost: otherCost,
+      total_cost: totalCost,
+      discount_amount: discountAmount,
+      remaining_after_discount: remainingAfterDiscount,
+      paid_amount: paidAmount,
+      remaining_amount: remainingAmount
+    }, { transaction });
+
+    if (status === "completed" && remainingAmount > 0) {
+      const startDate = new Date(visit_date);
+      const endDate = new Date(startDate);
+      endDate.setMonth(endDate.getMonth() + 1);
       await Installment.create({
         technical_visit_id: newVisit.id,
-        client_id: client.id,
-        filter_id: filter.id,
+        client_id,
+        filter_id,
+        installment_type: "maintenance_remaining",
         total_amount: remainingAmount,
         financed_amount: remainingAmount,
         down_payment: 0,
@@ -157,134 +213,270 @@ exports.createTechnicalVisit = catchAsync(async (req, res, next) => {
         total_interest: 0,
         remaining_amount: remainingAmount,
         paid_amount: 0,
-        start_date: visit_date ? new Date(visit_date) : new Date(),
-        // end date one month from start date
-        end_date: visit_date ? new Date(new Date(visit_date).setMonth(new Date(visit_date).getMonth() + 1)) : new Date(new Date().setMonth(new Date().getMonth() + 1)),
+        start_date: startDate,
+        end_date: endDate,
         status: "active",
         is_insured: false,
-        technical_visit_id: newVisit.id,
-        notes: `Auto-generated installment for technical visit ID ${newVisit.id} for remaining amount for client ${client.name} on ${new Date().toLocaleDateString()} for maintenance visit. 
-        replacement items cost: ${totalVisitCostForChangedItems}, labor cost: ${labor_cost}, total cost: ${allTotalCost}, discount: ${discount_amount}, paid amount: ${paidAmount}.
-        Visit notes: ${notes || 'N/A'}
-        Technician: ${technician.name}
-        remaining amount: ${remainingAmount}
-        `,
-        created_by: req.user ? req.user.id : 1,
-        installment_type: "maintenance_remaining",
-        // due_date: new Date(new Date().setMonth(new Date().getMonth() + 1)),
-        status: "active",
+        created_by: req.user.id,
+        notes: `Remaining amount for completed technical visit ${newVisit.id}`
       }, { transaction });
     }
 
-    // --- Commit Transaction ---
     await transaction.commit();
-
-    res.status(201).json({
-      status: "success",
-      data: newVisit
+    const createdVisit = await TechnicalVisit.findByPk(newVisit.id, {
+      include: [{ model: VisitDetail, include: [{ model: CandleType }, { model: SparePart }] }]
     });
+
+    res.status(201).json({ status: "success", data: createdVisit });
   } catch (error) {
     await transaction.rollback();
     next(error instanceof AppError ? error : new AppError(`An error occurred: ${error.message}`, 500));
   }
 });
 
-// Refactored updateTechnicalVisit to handle visitDetails updates and cost recalculations, and stock adjustments, commissions, etc. and all in a transaction, with validation from validation.js, and check if the status is being changed to completed, if so, create an installment for any remaining amount if > 0, and add the changed items to the visit details, and update the technician commission if any changed items were added
 exports.updateTechnicalVisit = catchAsync(async (req, res, next) => {
-  const visitId = req.params.id;
+  const visitId = Number(req.params.id);
   const transaction = await sequelize.transaction();
   try {
-    const existingVisit = await TechnicalVisit.findByPk(visitId, { transaction });
-    if (!existingVisit) {
-      throw new AppError("No technical visit found with that ID", 404);
-    }
+    if (!Number.isInteger(visitId) || visitId <= 0) throw new AppError("Invalid technical visit ID", 400);
+    const existingVisit = await TechnicalVisit.findByPk(visitId, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!existingVisit) throw new AppError("No technical visit found with that ID", 404);
+    if (!req.user) throw new AppError("Authentication is required", 401);
+
     const {
-      client_id, filter_id, technician_id, visit_date,
-      visit_type, status, tds, ph, discount_amount,
-      labor_cost, paid_amount, notes, responsible_employee_id
+      client_id, filter_id, technician_id, visit_date, visit_type, status,
+      tds, ph, discount_amount, labor_cost, other_cost, paid_amount,
+      notes, responsible_employee_id
     } = req.body;
 
-    // --- Validation ---
-    if (client_id && isNaN(parseInt(client_id))) throw new AppError("Invalid client_id", 400);
-    if (filter_id && isNaN(parseInt(filter_id))) throw new AppError("Invalid filter_id", 400);
-    if (technician_id && isNaN(parseInt(technician_id))) throw new AppError("Invalid technician_id", 400);
-    if (visit_date && isNaN(Date.parse(visit_date))) throw new AppError("Invalid visit_date", 400);
-    if (visit_type && typeof visit_type !== "string") throw new AppError("Invalid visit_type", 400);
-    if (status && typeof status !== "string") throw new AppError("Invalid technical visit status", 400);
-    if (tds && isNaN(parseFloat(tds))) throw new AppError("Invalid tds", 400);
-    if (ph && isNaN(parseFloat(ph))) throw new AppError("Invalid ph", 400);
-    if (discount_amount && isNaN(parseFloat(discount_amount))) throw new AppError("Invalid discount_amount", 400);
-    if (labor_cost && isNaN(parseFloat(labor_cost))) throw new AppError("Invalid labor_cost", 400);
-    if (paid_amount && isNaN(parseFloat(paid_amount))) throw new AppError("Invalid paid_amount", 400);
-    if (notes && typeof notes !== "string") throw new AppError("Invalid notes", 400);
-    if (responsible_employee_id && isNaN(parseInt(responsible_employee_id))) throw new AppError("Invalid responsible_employee_id", 400);
-    if (visit_type && !["installation", "inspection", "maintenance", "repair"].includes(visit_type)) {
-      throw new AppError("Invalid visit_type", 400);
-    }
-    if (status && !["scheduled", "completed", "in_progress", "canceled"].includes(status)) {
-      throw new AppError("Invalid technical visit status", 400);
-    }
-    // if the status is being changed to completed, ensure that paid_amount is enough to cover the total cost after discount
-    if (status === "completed") {
-      const totalCost = labor_cost - discount_amount;
-      if (paid_amount < totalCost) {
-        throw new AppError("Paid amount is not enough to cover the total cost", 400);
-      }
-    }
-    // status 
+    if (client_id != null && (!Number.isInteger(Number(client_id)) || Number(client_id) <= 0)) throw new AppError("Invalid client_id", 400);
+    if (filter_id != null && (!Number.isInteger(Number(filter_id)) || Number(filter_id) <= 0)) throw new AppError("Invalid filter_id", 400);
+    if (technician_id != null && (!Number.isInteger(Number(technician_id)) || Number(technician_id) <= 0)) throw new AppError("Invalid technician_id", 400);
+    if (responsible_employee_id != null && (!Number.isInteger(Number(responsible_employee_id)) || Number(responsible_employee_id) <= 0)) throw new AppError("Invalid responsible_employee_id", 400);
 
-  
-    // If visitDetails are provided, handle their addition, update, or removal
-    if (req.body.visitDetails && Array.isArray(req.body.visitDetails)) {
-      for (const detail of req.body.visitDetails) {
-        if (!["candle", "spare_part"].includes(detail.item_type)) continue;
-        if (detail.item_type === "candle" && !detail.candle_type_id) continue;
-        if (detail.item_type === "spare_part" && !detail.spare_part_id) continue;
+    const previousTechnicianId = existingVisit.technician_id;
+    if (technician_id != null && Number(technician_id) !== Number(previousTechnicianId)) {
+      const reassignedTechnician = await Technician.findByPk(Number(technician_id), {
+        transaction,
+        lock: transaction.LOCK.UPDATE
+      });
+      if (!reassignedTechnician) throw new AppError("Reassigned technician not found", 404);
+      if (!reassignedTechnician.is_active) throw new AppError("Reassigned technician is inactive", 400);
+    }
+    if (visit_date != null && Number.isNaN(Date.parse(visit_date))) throw new AppError("Invalid visit_date", 400);
+    if (visit_type != null && !["installation", "inspection", "maintenance", "repair"].includes(visit_type)) throw new AppError("Invalid visit_type", 400);
+    if (status != null && !["scheduled", "completed", "in_progress", "cancelled", "rescheduled"].includes(status)) throw new AppError("Invalid technical visit status", 400);
+
+    for (const [label, value] of [
+      ["tds", tds], ["ph", ph], ["discount_amount", discount_amount],
+      ["labor_cost", labor_cost], ["other_cost", other_cost], ["paid_amount", paid_amount]
+    ]) {
+      if (value != null && (!Number.isFinite(Number(value)) || Number(value) < 0)) throw new AppError(`Invalid ${label}`, 400);
+    }
+
+    const visitDetails = Array.isArray(req.body.visitDetails) ? req.body.visitDetails : null;
+    if (visitDetails) {
+      for (const detail of visitDetails) {
+        if (!detail || !["candle", "spare_part"].includes(detail.item_type)) {
+          throw new AppError("Each visit detail must be a candle or spare part", 400);
+        }
         if (detail.id) {
-          // Existing detail - update it
-          const existingDetail = await VisitDetail.findOne({ where: { id: detail.id, technical_visit_id: visitId }, transaction });
-          if (existingDetail) {
-            Object.assign(existingDetail, detail);
+          const existingDetail = await VisitDetail.findOne({
+            where: { id: detail.id, visit_id: visitId },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+          });
+          if (!existingDetail) throw new AppError("Visit detail not found", 404);
+          if (detail.notes != null) {
+            existingDetail.notes = detail.notes;
             await existingDetail.save({ transaction });
           }
-
         } else {
-          // New detail - create it
-          const visitDetail = await technicalVisitService.createVisitDetailAndCommission(
+          await technicalVisitService.createVisitDetailAndCommission(
             visitId,
             {
-              client_id: client_id || existingVisit.client_id,
-              filter_id: filter_id || existingVisit.filter_id,
-              technician_id: technician_id || existingVisit.technician_id,
-              ...detail,
+              client_id: client_id == null ? existingVisit.client_id : client_id,
+              filter_id: filter_id == null ? existingVisit.filter_id : filter_id,
+              technician_id: technician_id == null ? existingVisit.technician_id : technician_id,
+              ...detail
             },
             transaction,
-            req.user ? req.user.id : null
+            req.user.id
           );
-          console.log("Created visit detail:", visitDetail.id);
         }
-        // Validate and process each visit detail
       }
     }
 
-      // --- Update ---
-    Object.assign(existingVisit, {
-      client_id, filter_id, technician_id, visit_date,
-      visit_type, status, tds, ph, discount_amount,
-      labor_cost, paid_amount, notes, responsible_employee_id
+    const nextStatus = status == null ? existingVisit.status : status;
+    const nextVisitType = visit_type == null ? existingVisit.visit_type : visit_type;
+    const detailRows = await VisitDetail.findAll({ where: { visit_id: visitId }, transaction });
+    if (nextStatus === "completed" && ["maintenance", "repair"].includes(nextVisitType) && detailRows.length === 0) {
+      throw new AppError("Completed maintenance or repair visits must contain visit details", 400);
+    }
+
+    const itemsCost = detailRows.reduce((sum, detail) => sum + Number(detail.total_price || 0), 0);
+    const laborCost = labor_cost == null ? Number(existingVisit.labor_cost || 0) : Number(labor_cost);
+    const otherCost = other_cost == null ? Number(existingVisit.other_cost || 0) : Number(other_cost);
+    const discountAmount = discount_amount == null ? Number(existingVisit.discount_amount || 0) : Number(discount_amount);
+    const paidAmount = paid_amount == null ? Number(existingVisit.paid_amount || 0) : Number(paid_amount);
+    const totalCost = itemsCost + laborCost + otherCost;
+
+    if (discountAmount > totalCost) throw new AppError("Discount amount cannot exceed total cost", 400);
+    if (paidAmount > totalCost - discountAmount) throw new AppError("Paid amount cannot exceed amount due after discount", 400);
+
+    const remainingAfterDiscount = totalCost - discountAmount;
+    const remainingAmount = remainingAfterDiscount - paidAmount;
+
+    await existingVisit.update({
+      ...(client_id != null && { client_id }),
+      ...(filter_id != null && { filter_id }),
+      ...(technician_id != null && { technician_id }),
+      ...(visit_date != null && { visit_date }),
+      ...(visit_type != null && { visit_type }),
+      ...(status != null && { status }),
+      ...(tds != null && { tds }),
+      ...(ph != null && { ph }),
+      ...(notes != null && { notes }),
+      ...(responsible_employee_id != null && { responsible_employee_id }),
+      total_cost_for_changed_items: itemsCost,
+      labor_cost: laborCost,
+      other_cost: otherCost,
+      total_cost: totalCost,
+      discount_amount: discountAmount,
+      remaining_after_discount: remainingAfterDiscount,
+      paid_amount: paidAmount,
+      remaining_amount: remainingAmount,
+      completed_at: nextStatus === "completed" ? (existingVisit.completed_at || new Date()) : null
+    }, { transaction });
+
+    if (technician_id != null && Number(technician_id) !== Number(previousTechnicianId)) {
+      await VisitDetail.update(
+        { technician_id: Number(technician_id) },
+        { where: { visit_id: visitId }, transaction }
+      );
+
+      const detailIds = detailRows.map((detail) => detail.id);
+      const unpaidCommissions = detailIds.length > 0
+        ? await TechnicianCommission.findAll({
+            where: { visit_details_id: detailIds, is_paid: false },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+          })
+        : [];
+
+      if (unpaidCommissions.length > 0) {
+        const oldTechnician = await Technician.findByPk(previousTechnicianId, {
+          transaction,
+          lock: transaction.LOCK.UPDATE
+        });
+        const newTechnician = await Technician.findByPk(Number(technician_id), {
+          transaction,
+          lock: transaction.LOCK.UPDATE
+        });
+        const commissionTotal = unpaidCommissions.reduce(
+          (sum, commission) => sum + Number(commission.commission_amount || 0),
+          0
+        );
+
+        if (oldTechnician) {
+          await oldTechnician.update({
+            total_commission: Math.max(0, Number(oldTechnician.total_commission || 0) - commissionTotal)
+          }, { transaction });
+        }
+        if (newTechnician) {
+          await newTechnician.update({
+            total_commission: Number(newTechnician.total_commission || 0) + commissionTotal
+          }, { transaction });
+        }
+
+        await TechnicianCommission.update(
+          { technician_id: Number(technician_id) },
+          { where: { id: unpaidCommissions.map((commission) => commission.id) }, transaction }
+        );
+      }
+    }
+
+    if (["scheduled", "in_progress", "completed", "rescheduled", "cancelled"].includes(nextStatus)) {
+      let assignment = await DailyAssignment.findOne({
+        where: { visit_id: visitId },
+        transaction,
+        lock: transaction.LOCK.UPDATE
+      });
+      const assignmentStatus = nextStatus === "in_progress"
+        ? "in_progress"
+        : nextStatus === "completed"
+          ? "completed"
+          : nextStatus === "cancelled"
+            ? "cancelled"
+            : nextStatus === "rescheduled"
+              ? "postponed"
+              : "pending";
+      const assignmentData = {
+        technician_id: technician_id == null ? existingVisit.technician_id : technician_id,
+        assignment_date: visit_date == null ? existingVisit.visit_date : visit_date,
+        assignment_type: nextVisitType === "maintenance" ? "maintenance" : "technical_visit",
+        client_id: client_id == null ? existingVisit.client_id : client_id,
+        filter_id: filter_id == null ? existingVisit.filter_id : filter_id,
+        status: assignmentStatus,
+        notes: notes == null ? existingVisit.notes : notes,
+        collected_amount: nextStatus === "completed" ? paidAmount : 0,
+        completed_at: nextStatus === "completed" ? (existingVisit.completed_at || new Date()) : null,
+        review_status: nextStatus === "completed" ? "approved" : "pending",
+        reviewed_by: nextStatus === "completed" ? req.user.id : null,
+        reviewed_at: nextStatus === "completed" ? new Date() : null
+      };
+
+      if (assignment) {
+        await assignment.update(assignmentData, { transaction });
+      } else {
+        await DailyAssignment.create({
+          ...assignmentData,
+          visit_id: visitId,
+          priority: "medium",
+          created_by: req.user.id
+        }, { transaction });
+      }
+    }
+
+    const existingInstallment = await Installment.findOne({
+      where: { technical_visit_id: visitId, installment_type: "maintenance_remaining" },
+      transaction,
+      lock: transaction.LOCK.UPDATE
     });
-    
 
-    
-    await existingVisit.save({ transaction });
+    if (nextStatus === "completed" && remainingAmount > 0) {
+      const startDate = visit_date ? new Date(visit_date) : new Date(existingVisit.visit_date);
+      const endDate = new Date(startDate);
+      endDate.setMonth(endDate.getMonth() + 1);
+      const installmentData = {
+        client_id: client_id == null ? existingVisit.client_id : client_id,
+        filter_id: filter_id == null ? existingVisit.filter_id : filter_id,
+        technical_visit_id: visitId,
+        installment_type: "maintenance_remaining",
+        total_amount: remainingAmount,
+        financed_amount: remainingAmount,
+        monthly_payment: remainingAmount,
+        installment_months: 1,
+        remaining_amount: remainingAmount,
+        paid_amount: 0,
+        start_date: startDate,
+        end_date: endDate,
+        status: "active",
+        created_by: req.user.id,
+        notes: `Remaining amount for technical visit ${visitId}`
+      };
+      if (existingInstallment) await existingInstallment.update(installmentData, { transaction });
+      else await Installment.create(installmentData, { transaction });
+    } else if (existingInstallment && remainingAmount === 0) {
+      await existingInstallment.update({ status: "completed", remaining_amount: 0 }, { transaction });
+    }
 
-    // --- Commit Transaction ---
     await transaction.commit();
-
-    res.status(200).json({
-      status: "success",
-      data: existingVisit
+    const updatedVisit = await TechnicalVisit.findByPk(visitId, {
+      include: [{ model: VisitDetail, include: [{ model: CandleType }, { model: SparePart }] }]
     });
+
+    res.status(200).json({ status: "success", data: updatedVisit });
   } catch (error) {
     await transaction.rollback();
     next(error instanceof AppError ? error : new AppError(`An error occurred: ${error.message}`, 500));
