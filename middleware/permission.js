@@ -131,6 +131,12 @@ exports.checkPermission = (requiredPermission) => {
     }
 
     const userPermissions = permissions[req.user.role];
+    if (
+      req.user.role === roles.ADMIN &&
+      userPermissions?.includes("manage_all_data")
+    ) {
+      return next();
+    }
     if (!userPermissions || !userPermissions.includes(requiredPermission)) {
       return next(new AppError("You do not have the necessary permissions to perform this action.", 403));
     }

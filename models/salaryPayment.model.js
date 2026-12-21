@@ -31,7 +31,7 @@ const SalaryPayment = sequelize.define(
       allowNull: false,
     },
     amount: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
     },
     paid_at: {
@@ -57,6 +57,7 @@ const SalaryPayment = sequelize.define(
     },
     created_at: {
       type: DataTypes.DATE,
+      allowNull: false,
       defaultValue: DataTypes.NOW,
     },
   },

@@ -1,4 +1,3 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
@@ -93,31 +92,84 @@ module.exports = {
         defaultValue: false,
       },
       estimated_cost: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
       },
       actual_cost: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
       },
       completion_date: {
         type: Sequelize.DATE,
       },
       client_satisfaction: {
-        type: Sequelize.TINYINT,
+        type: Sequelize.SMALLINT,
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
+    });
+
+    await queryInterface.addIndex('client_requests', ['client_id'], {
+      name: 'client_requests_client_id_idx',
+    });
+    await queryInterface.addIndex('client_requests', ['status', 'priority'], {
+      name: 'client_requests_status_priority_idx',
+    });
+    await queryInterface.addIndex('client_requests', ['assigned_technician_id'], {
+      name: 'client_requests_technician_id_idx',
+    });
+    await queryInterface.addIndex('client_requests', ['preferred_date'], {
+      name: 'client_requests_preferred_date_idx',
+    });
+
+    await queryInterface.addConstraint('client_requests', {
+      fields: ['client_satisfaction'],
+      type: 'check',
+      name: 'client_requests_satisfaction_check',
+      where: Sequelize.or(
+        { client_satisfaction: null },
+        { client_satisfaction: { [Sequelize.Op.between]: [1, 5] } }
+      ),
+    });
+
+    await queryInterface.addConstraint('client_requests', {
+      fields: ['estimated_cost'],
+      type: 'check',
+      name: 'client_requests_estimated_cost_check',
+      where: Sequelize.or(
+        { estimated_cost: null },
+        { estimated_cost: { [Sequelize.Op.gte]: 0 } }
+      ),
+    });
+
+    await queryInterface.addConstraint('client_requests', {
+      fields: ['actual_cost'],
+      type: 'check',
+      name: 'client_requests_actual_cost_check',
+      where: Sequelize.or(
+        { actual_cost: null },
+        { actual_cost: { [Sequelize.Op.gte]: 0 } }
+      ),
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down (queryInterface) {
+    await queryInterface.removeConstraint('client_requests', 'client_requests_actual_cost_check').catch(() => {});
+    await queryInterface.removeConstraint('client_requests', 'client_requests_estimated_cost_check').catch(() => {});
+    await queryInterface.removeConstraint('client_requests', 'client_requests_satisfaction_check').catch(() => {});
+    await queryInterface.removeIndex('client_requests', 'client_requests_preferred_date_idx').catch(() => {});
+    await queryInterface.removeIndex('client_requests', 'client_requests_technician_id_idx').catch(() => {});
+    await queryInterface.removeIndex('client_requests', 'client_requests_status_priority_idx').catch(() => {});
+    await queryInterface.removeIndex('client_requests', 'client_requests_client_id_idx').catch(() => {});
     await queryInterface.dropTable('client_requests');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_client_requests_request_type";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_client_requests_priority";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_client_requests_status";');
+  },
 };
-
-

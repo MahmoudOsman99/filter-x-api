@@ -1,4 +1,3 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
@@ -63,7 +62,7 @@ module.exports = {
         defaultValue: 'local',
       },
       rating: {
-        type: Sequelize.TINYINT,
+        type: Sequelize.SMALLINT,
         defaultValue: 5,
       },
       is_active: {
@@ -75,18 +74,31 @@ module.exports = {
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+      },
+    });
+
+    await queryInterface.addConstraint('suppliers', {
+      fields: ['rating'],
+      type: 'check',
+      name: 'suppliers_rating_check',
+      where: {
+        rating: {
+          [Sequelize.Op.between]: [1, 5],
+        },
       },
     });
   },
 
   async down (queryInterface, Sequelize) {
+    await queryInterface.removeConstraint('suppliers', 'suppliers_rating_check').catch(() => {});
     await queryInterface.dropTable('suppliers');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_suppliers_supplier_type";');
+  },
 };
-
-

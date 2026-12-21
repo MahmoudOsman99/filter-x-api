@@ -11,10 +11,11 @@ const Client = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-    cardNumber: {
-      type: DataTypes.INTEGER,
-      // unique: true,
-    },
+      card_number: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    unique: true,
+  },
     name: {
       type: DataTypes.STRING(200),
       allowNull: false,

@@ -32,6 +32,14 @@ const TechnicalVisit = sequelize.define(
         key: "id",
       },
     },
+    client_filter_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الفلتر الخاص بالعميل",
+      references: {
+        model: "client_filters",
+        key: "id",
+      },
+    },
     technician_id: {
       type: DataTypes.INTEGER,
       comment: "معرف الفني المسند إليه الزيارة",
@@ -133,10 +141,13 @@ const TechnicalVisit = sequelize.define(
     status: {
       type: DataTypes.ENUM(
         "scheduled",
+        "on_the_way",
         "in_progress",
         "completed",
+        "pending_review",
+        "needs_revision",
+        "rescheduled",
         "cancelled",
-        "rescheduled"
       ),
       defaultValue: "scheduled",
       comment: "حالة الزيارة",
@@ -152,6 +163,22 @@ const TechnicalVisit = sequelize.define(
     completed_at: {
       type: DataTypes.DATE,
       comment: "وقت إتمام الزيارة",
+    },
+    reviewer_notes: {
+      type: DataTypes.TEXT,
+      comment: "ملاحظات المراجع",
+    },
+    reviewed_by: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الموظف الذي راجع الزيارة",
+      references: {
+        model: User,
+        key: "id",
+      },
+    },
+    reviewed_at: {
+      type: DataTypes.DATE,
+      comment: "تاريخ مراجعة الزيارة",
     },
     created_at: {
       type: DataTypes.DATE,
@@ -180,6 +207,7 @@ TechnicalVisit.belongsTo(Filter, { foreignKey: "filter_id" });
 TechnicalVisit.belongsTo(Technician, { foreignKey: "technician_id" });
 TechnicalVisit.belongsTo(User, { foreignKey: "responsible_employee_id", as: "ResponsibleEmployee" });
 TechnicalVisit.belongsTo(User, { foreignKey: "created_by", as: "CreatedBy" });
+TechnicalVisit.belongsTo(User, { foreignKey: "reviewed_by", as: "ReviewedBy" });
 
 module.exports = TechnicalVisit;
 

@@ -1,9 +1,9 @@
-"use strict";
+'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable("commission_payments", {
+    await queryInterface.createTable('commission_payments', {
       id: {
         type: Sequelize.INTEGER,
         primaryKey: true,
@@ -13,36 +13,36 @@ module.exports = {
       commission_id: {
         type: Sequelize.INTEGER,
         allowNull: true,
-        references: { model: "technician_commissions", key: "id" },
-        onUpdate: "CASCADE",
-        onDelete: "SET NULL",
+        references: { model: 'technician_commissions', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
       },
       technician_id: {
         type: Sequelize.INTEGER,
         allowNull: true,
-        references: { model: "technicians", key: "id" },
-        onUpdate: "CASCADE",
-        onDelete: "SET NULL",
+        references: { model: 'technicians', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
       },
       technician_name: {
         type: Sequelize.STRING(200),
         allowNull: false,
       },
       amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         allowNull: false,
       },
       paid_at: {
         type: Sequelize.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       paid_by: {
         type: Sequelize.INTEGER,
         allowNull: true,
-        references: { model: "users", key: "id" },
-        onUpdate: "CASCADE",
-        onDelete: "SET NULL",
+        references: { model: 'users', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
       },
       paid_by_name: {
         type: Sequelize.STRING(200),
@@ -55,11 +55,15 @@ module.exports = {
       created_at: {
         type: Sequelize.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
     });
-    await queryInterface.addIndex("commission_payments", ["commission_id"]);
-    await queryInterface.addIndex("commission_payments", ["technician_id", "paid_at"]);
+    await queryInterface.addIndex('commission_payments', ['commission_id'], {
+      name: 'commission_payments_commission_id_idx',
+    });
+    await queryInterface.addIndex('commission_payments', ['technician_id', 'paid_at'], {
+      name: 'commission_payments_tech_paid_at_idx',
+    });
     await queryInterface.sequelize.query(`
       INSERT INTO commission_payments
         (commission_id, technician_id, technician_name, amount, paid_at, paid_by, paid_by_name, notes, created_at)
@@ -81,6 +85,8 @@ module.exports = {
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable("commission_payments");
+    await queryInterface.removeIndex('commission_payments', 'commission_payments_tech_paid_at_idx').catch(() => {});
+    await queryInterface.removeIndex('commission_payments', 'commission_payments_commission_id_idx').catch(() => {});
+    await queryInterface.dropTable('commission_payments');
   },
 };

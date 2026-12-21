@@ -11,7 +11,7 @@ router.use(authController.protect);
 
 router
   .route("/")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), sparePartController.getAllSpareParts)
+  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN), sparePartController.getAllSpareParts)
   .post(restrictTo(roles.ADMIN, roles.MANAGER), sparePartController.createSparePart);
 
 router

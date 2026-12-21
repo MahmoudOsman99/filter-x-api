@@ -124,15 +124,25 @@ const createTechnicalVisitSchema = Joi.object({
   total_cost: Joi.number().min(0).precision(2).default(0),
   total_cost_for_changed_items: Joi.number().min(0).precision(2).default(0),
   labor_cost: Joi.number().min(0).precision(2).default(0),
+  other_cost: Joi.number().min(0).precision(2).default(0),
   discount_amount: Joi.number().min(0).precision(2).default(0),
   remaining_after_discount: Joi.number().min(0).precision(2).default(0),
   paid_amount: Joi.number().min(0).precision(2).default(0),
   remaining_amount: Joi.number().min(0).precision(2).default(0),
+  visitDetails: Joi.array().items(Joi.object({
+    id: Joi.number().integer().positive().optional(),
+    item_type: Joi.string().valid('candle', 'spare_part').required(),
+    candle_type_id: Joi.number().integer().positive().optional(),
+    spare_part_id: Joi.number().integer().positive().optional(),
+    quantity: Joi.number().integer().min(1).default(1),
+    last_changed_date: Joi.date().optional(),
+    notes: Joi.string().allow('', null).optional()
+  })).default([]),
   notes: Joi.string().allow('', null),
   client_feedback: Joi.string().allow('', null),
   client_rating: Joi.number().integer().min(1).max(5).optional(),
   status: Joi.string()
-    .valid('scheduled', 'in_progress', 'completed', 'cancelled', 'rescheduled')
+    .valid('scheduled', 'on_the_way', 'in_progress', 'completed', 'cancelled', 'rescheduled')
     .default('scheduled'),
   created_by: Joi.number().integer().positive().optional(),
   completed_at: Joi.date().optional(),

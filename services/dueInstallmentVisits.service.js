@@ -1,416 +1,511 @@
-// ! Last one
+'use strict';
 
-const { required } = require("joi");
-const { Op, literal, fn, col, where } = require("sequelize");
-const { sequelize } = require("../models");
+const { Op } = require('sequelize');
 const {
-  TechnicalVisit,
-  VisitDetail,
-  Client,
-  CandleType,
   Installment,
   InstallmentPayment,
+  Client,
   Governorate,
-} = require("../models");
-const AppError = require("../utils/appError");
-const catchAsync = require("../utils/catchAsync");
-const logger = require("../utils/logger");
+  Filter,
+  ClientFilter,
+  FilterCandle,
+  CandleType,
+} = require('../models');
+const AppError = require('../utils/appError');
+const logger = require('../utils/logger');
 
-const today = new Date();
+const DAY_MS = 1000 * 60 * 60 * 24;
 
-// class DueVisitsSequelizeService {
+function toDateOnlyString(date) {
+  return new Date(date).toISOString().slice(0, 10);
+}
 
-//   // // معالجة نتائج الزيارات المستحقة للشمعات
-//   // _processCandleVisitsResults(results) {
-//   //   const customerVisits = {};
+function addDays(baseDate, days) {
+  const d = new Date(baseDate);
+  d.setDate(d.getDate() + Number(days || 0));
+  return d;
+}
 
-//   //   results.forEach(row => {
-//   //     const customerId = row.customer_id;
-//   //     if (!customerVisits[customerId]) {
-//   //       customerVisits[customerId] = {
-//   //         customer_id: customerId,
-//   //         customer_name: row.customer_name,
-//   //         customer_phone: row.customer_phone,
-//   //         customer_address: row.customer_address,
-//   //         governorate: row.governorate_name,
-//   //         due_candles: [],
-//   //         total_due_candles: 0,
-//   //         priority: 'low'
-//   //       };
-//   //     }
+function addMonths(baseDate, months) {
+  const d = new Date(baseDate);
+  d.setMonth(d.getMonth() + Number(months || 1));
+  return d;
+}
 
-//   //     const daysOverdue = row.days_overdue || 0;
-//   //     customerVisits[customerId].due_candles.push({
-//   //       candle_name: row.candle_name,
-//   //       candle_position: row.candle_position,
-//   //       last_replacement_date: row.last_replacement_date,
-//   //       due_date: row.due_date,
-//   //       days_overdue: daysOverdue,
-//   //       replacement_months: row.replacement_months,
-//   //       candle_price: parseFloat(row.candle_price || 0)
-//   //     });
+function calculatePriority(daysOverdue) {
+  if (daysOverdue > 7) return 'high';
+  if (daysOverdue > 0) return 'medium';
+  return 'low';
+}
 
-//   //     customerVisits[customerId].total_due_candles++;
+function getCandleDateAttribute() {
+  if (FilterCandle?.rawAttributes?.next_change_date) return 'next_change_date';
+  if (FilterCandle?.rawAttributes?.next_replace_date) return 'next_replace_date';
+  return 'next_change_date';
+}
 
-//   //     // تحديد الأولوية
-//   //     if (daysOverdue > 7) {
-//   //       customerVisits[customerId].priority = 'high';
-//   //     } else if (daysOverdue > 0) {
-//   //       customerVisits[customerId].priority = 'medium';
-//   //     }
-//   //   });
+class DueInstallmentVisitsService {
+  _groupInstallmentsByClient(items) {
+    const groupedMap = new Map();
 
-//   //   const dueVisits = Object.values(customerVisits);
+    for (const item of items) {
+      const clientId = item.client_id;
+      if (!groupedMap.has(clientId)) {
+        groupedMap.set(clientId, {
+          client_id: clientId,
+          card_number: item.card_number,
+          client_name: item.client_name,
+          client_phone: item.client_phone,
+          client_address: item.client_address,
+          client_grade: item.client_grade,
+          governorate_name: item.governorate_name,
+          total_installments: 0,
+          overdue_count: 0,
+          total_monthly_payment: 0,
+          total_remaining_amount: 0,
+          total_overdue_amount: 0,
+          priority: 'low',
+          installments: [],
+        });
+      }
 
-//   //   // const summary = {
-//   //   //  // overdue: dueVisits.filter(v => v.due_candles.some(c => c.days_overdue > 0)).length,
-//   //   //  // due_today: dueVisits.filter(v => v.due_candles.some(c => c.days_overdue === 0)).length,
-//   //   //  // due_this_week: dueVisits.filter(v => v.due_candles.some(c => c.days_overdue >= -7 && c.days_overdue <= 0)).length
-//   //   //   overdue: dueVisits.filter(v => v.due_candles.some(c => c.days_overdue > 0)).length,
-//   //   //   due_today: dueVisits.filter(v => v.due_candles.some(c => c.days_overdue === 0)).length,
-//   //   //   due_this_week: dueVisits.filter(v => v.due_candles.some(c => c.days_overdue >= -7 && c.days_overdue <= 0)).length
-//   //   // };
+      const clientGroup = groupedMap.get(clientId);
+      clientGroup.installments.push({
+        installment_id: item.installment_id,
+        total_amount: item.total_amount,
+        monthly_payment: item.monthly_payment,
+        remaining_amount: item.remaining_amount,
+        start_date: item.start_date,
+        last_payment_date: item.last_payment_date,
+        next_due_date: item.next_due_date,
+        days_overdue: item.days_overdue,
+        overdue_amount: item.overdue_amount,
+        priority: item.priority,
+      });
 
-//   //   return {
-//   //     due_visits: dueVisits,
-//   //     total_customers: dueVisits.length,
-//   //     // summary
-//   //   };
-//   // }
+      clientGroup.total_installments += 1;
+      clientGroup.total_monthly_payment += item.monthly_payment;
+      clientGroup.total_remaining_amount += item.remaining_amount;
+      clientGroup.total_overdue_amount += item.overdue_amount;
+      if (item.days_overdue > 0) clientGroup.overdue_count += 1;
 
-//   // الحصول على ملخص شامل
-//   async getDueSummary(options = {}) {
-//     // console.log(`${options['customer_id']}ooooooo`);
-//     try {
-//       const [candleVisits, installments] = await Promise.all([
-//         this.getDueCandleVisits(options),
-//         this.getDueInstallments(options)
-//       ]);
-
-//       const summary = {
-//         total_due_visits: candleVisits.total_customers,
-//         total_due_installments: installments.total_customers,
-//         total_overdue_amount: installments.total_overdue_amount,
-//         high_priority_customers: [
-//           ...candleVisits.due_visits.filter(v => v.priority === 'high'),
-//           ...installments.due_installments.filter(i => i.priority === 'high')
-//         ].length
-//       };
-
-//       return {
-//         due_candle_visits: candleVisits.due_visits,
-//         due_installments: installments.due_installments,
-//         summary
-//       };
-//     } catch (error) {
-//       logger.error('Error in getDueSummary (Sequelize):', error);
-//       throw new AppError('خطأ في الحصول على الملخص الشامل', 500);
-//     }
-//   }
-
-//   // // إنشاء زيارة فنية تلقائية للشمعات المستحقة
-//   // async createAutomaticCandleVisit(options = {}) {
-//   //   const { customer_id, candle_type_id } = options;
-
-//   //   const transaction = await sequelize.transaction();
-
-//   //   try {
-//   //     const visit = await TechnicalVisit.create({
-//   //       customer_id,
-//   //       visit_date: new Date(),
-//   //       status: 'scheduled',
-//   //       visit_type: 'maintenance',
-//   //       notes: 'زيارة تلقائية لتغيير الشمعة المستحقة',
-//   //       created_by: 'system'
-//   //     }, { transaction });
-
-//   //     // إضافة تفاصيل الزيارة
-//   //     await VisitDetail.create({
-//   //       technical_visit_id: visit.id,
-//   //       candle_type_id,
-//   //       item_type: 'candle',
-//   //       item_name: 'شمعة مستحقة للتغيير',
-//   //       is_replaced: false,
-//   //       notes: 'شمعة مستحقة للتغيير حسب العمر الافتراضي'
-//   //     }, { transaction });
-
-//   //     await transaction.commit();
-
-//   //     logger.info(`Created automatic candle visit for customer ${customer_id}`);
-//   //     return visit;
-//   //   } catch (error) {
-//   //     await transaction.rollback();
-//   //     logger.error('Error in createAutomaticCandleVisit (Sequelize):', error);
-//   //     throw new AppError('خطأ في إنشاء الزيارة التلقائية', 500);
-//   //   }
-//   // }
-
-//   // إنشاء تذكير للقسط المستحق
-//   async createInstallmentReminder(options = {}) {
-//     const { installment_id } = options;
-
-//     try {
-//       const installment = await Installment.findByPk(installment_id, {
-//         include: [{
-//           model: Customer,
-//           as: 'Customer',
-//           attributes: ['id', 'name', 'phone']
-//         }]
-//       });
-
-//       if (!installment) {
-//         throw new AppError('القسط غير موجود', 404);
-//       }
-
-//       // هنا يمكن إضافة منطق إرسال التذكير (SMS, Email, etc.)
-//       const reminder = {
-//         installment_id,
-//         customer_id: installment.customer_id,
-//         reminder_date: new Date(),
-//         type: 'payment_due',
-//         message: `تذكير: لديك قسط مستحق بقيمة ${installment.monthly_payment} جنيه`,
-//         status: 'sent'
-//       };
-
-//       logger.info(`Created installment reminder for customer ${installment.customer_id}`);
-//       return reminder;
-//     } catch (error) {
-//       logger.error('Error in createInstallmentReminder (Sequelize):', error);
-//       throw new AppError('خطأ في إنشاء تذكير القسط', 500);
-//     }
-//   }
-
-//   // معالجة نتائج الأقساط المستحقة
-//   _processInstallmentsResults(results) {
-//     const dueInstallments = results.map(row => {
-//       const daysOverdue = row.days_overdue || 0;
-//       let priority = 'low';
-
-//       if (daysOverdue > 7) {
-//         priority = 'high';
-//       } else if (daysOverdue > 0) {
-//         priority = 'medium';
-//       }
-
-//       return {
-//         ...row,
-//         priority
-//       };
-//     });
-
-//     const totalOverdueAmount = dueInstallments.reduce((sum, inst) => sum + inst.overdue_amount, 0);
-//     const summary = {
-//       overdue: dueInstallments.filter(inst => inst.days_overdue > 0).length,
-//       due_today: dueInstallments.filter(inst => inst.days_overdue === 0).length,
-//       due_this_week: dueInstallments.filter(inst => inst.days_overdue >= -7 && inst.days_overdue <= 0).length
-//     };
-
-//     return {
-//       due_installments: dueInstallments,
-//       total_customers: dueInstallments.length,
-//       total_overdue_amount: totalOverdueAmount,
-//       summary
-//     };
-//   }
-// }
-
-
-
-
-
-//!
-/*
-exports.getCollectedInstallments = catchAsync(async (req, res, net) => {
-  const { customer_id, installment_id, governorate_id } = req.body;
-
-  try {
-    // بناء شروط العميل
-    let customerInclude = {
-      model: Customer,
-      as: "Customer",
-      attributes: ["id", "name", "cardNumber"],
-      required: false,
-    };
-    // بناء شروط المحافظة
-    let governorateInclude = {
-      model: Governorate,
-      as: "Governorate",
-      attributes: ["name"],
-      required: false,
-    };
-    // Build installment condition
-    let installmentInclude = {
-      model: Installment,
-      as: "Installment",
-      // attributes: ['name'],
-      required: false,
-    };
-
-    if (customer_id) {
-      customerInclude.where = { id: customer_id };
-      customerInclude.required = true;
+      if (
+        item.priority === 'high' ||
+        (item.priority === 'medium' && clientGroup.priority === 'low')
+      ) {
+        clientGroup.priority = item.priority;
+      }
     }
 
-    if (installment_id) {
-      installmentInclude.where = { id: installment_id };
-      installmentInclude.required = true;
-    }
-
-    // الاستعلام باستخدام Sequelize
-    const installments = await Installment.findAll({
-      where: {
-        status: "active",
-        remaining_amount: { [Op.gt]: 0 },
-      },
-      include: [
-        {
-          model: Customer,
-          as: "Customer",
-          attributes: ["id", "name", "phone", "address"],
-          where: customerWhere,
-          required: true,
-          include: [governorateInclude],
-        },
-        {
-          model: InstallmentPayment,
-          as: "InstallmentPayments",
-          attributes: ["payment_date"],
-          required: false,
-        },
-      ],
-      attributes: [
-        "id",
-        "customer_id",
-        "total_amount",
-        "monthly_payment",
-        "remaining_amount",
-        "start_date",
-      ],
-      order: [["start_date", "ASC"]],
+    const priorityRank = { high: 3, medium: 2, low: 1 };
+    return Array.from(groupedMap.values()).sort((a, b) => {
+      if (priorityRank[b.priority] !== priorityRank[a.priority]) {
+        return priorityRank[b.priority] - priorityRank[a.priority];
+      }
+      return b.total_overdue_amount - a.total_overdue_amount;
     });
-
-    res.status(200).json({
-      count: installments.length,
-      data: installments,
-    });
-  } catch (error) {
-    logger.error("Error in getDueInstallments (Sequelize):", error);
-    throw new AppError("خطأ في الحصول على الأقساط المستحقة", 500);
   }
-});
 
-exports.getDueInstallments = catchAsync(async (req, res, next) => {
-  // الحصول على الأقساط المستحقة باستخدام Sequelize
-  const { customer_id, days_ahead = 0, governorate_id } = options;
+  /**
+   * الأقساط المستحقة أو المتأخرة ضمن نطاق أيام معين
+   */
+  async getDueInstallments(options = {}) {
+    const {
+      client_id,
+      installment_id,
+      governorate_id,
+      days_ahead = 0,
+      group_by_client = false,
+    } = options;
 
-  try {
-    // بناء شروط العميل
-    let customerWhere = {};
-    if (customer_id) {
-      customerWhere.id = customer_id;
-    }
-
-    // بناء شروط المحافظة
-    let governorateInclude = {
-      model: Governorate,
-      as: "Governorate",
-      attributes: ["name"],
-      required: false,
-    };
-
-    if (governorate_id) {
-      governorateInclude.where = { id: governorate_id };
-      governorateInclude.required = true;
-    }
-
-    // الاستعلام باستخدام Sequelize
-    const installments = await Installment.findAll({
-      where: {
-        status: "active",
+    try {
+      const installmentWhere = {
+        status: 'active',
         remaining_amount: { [Op.gt]: 0 },
-      },
-      include: [
-        {
-          model: Customer,
-          as: "Customer",
-          attributes: ["id", "name", "phone", "address"],
-          where: customerWhere,
-          required: true,
-          include: [governorateInclude],
-        },
-        {
-          model: InstallmentPayment,
-          as: "InstallmentPayments",
-          attributes: ["payment_date"],
-          required: false,
-        },
-      ],
-      attributes: [
-        "id",
-        "customer_id",
-        "total_amount",
-        "monthly_payment",
-        "remaining_amount",
-        "start_date",
-      ],
-      order: [["start_date", "ASC"]],
-    });
+      };
+      if (installment_id) installmentWhere.id = Number(installment_id);
 
-    // معالجة النتائج لحساب التواريخ المستحقة
-    const processedResults = installments
-      .map((installment) => {
-        const payments = installment.InstallmentPayments || [];
-        const lastPaymentDate =
-          payments.length > 0
-            ? new Date(
-                Math.max(...payments.map((p) => new Date(p.payment_date)))
-              )
-            : new Date(installment.start_date);
+      const clientWhere = {};
+      if (client_id) clientWhere.id = Number(client_id);
 
-        // حساب تاريخ القسط التالي
-        const nextDueDate = new Date(lastPaymentDate);
-        nextDueDate.setMonth(nextDueDate.getMonth() + 1);
+      const governorateInclude = {
+        model: Governorate,
+        as: 'Governorate',
+        attributes: ['id', 'name'],
+        required: Boolean(governorate_id),
+        ...(governorate_id ? { where: { id: Number(governorate_id) } } : {}),
+      };
 
-        // حساب الأيام المتأخرة
-        const today = new Date();
-        const daysOverdue = Math.floor(
-          (today - nextDueDate) / (1000 * 60 * 60 * 24)
-        );
+      const rows = await Installment.findAll({
+        where: installmentWhere,
+        include: [
+          {
+            model: Client,
+            as: 'Client',
+            attributes: ['id', 'card_number', 'name', 'phone', 'phone2', 'address', 'client_grade'],
+            where: Object.keys(clientWhere).length ? clientWhere : undefined,
+            required: true,
+            include: [governorateInclude],
+          },
+          {
+            model: InstallmentPayment,
+            as: 'InstallmentPayments',
+            attributes: ['id', 'payment_date', 'payment_amount'],
+            required: false,
+          },
+        ],
+        attributes: [
+          'id',
+          'client_id',
+          'total_amount',
+          'monthly_payment',
+          'remaining_amount',
+          'start_date',
+          'status',
+        ],
+        order: [['start_date', 'ASC']],
+      });
 
-        // التحقق من أن القسط ضمن النطاق المطلوب
-        const maxDueDate = new Date();
-        maxDueDate.setDate(maxDueDate.getDate() + days_ahead);
+      const now = new Date();
+      now.setHours(23, 59, 59, 999);
+      const maxDueDate = addDays(now, Number(days_ahead) || 0);
 
-        if (nextDueDate <= maxDueDate) {
+      const items = rows
+        .map((inst) => {
+          const payments = inst.InstallmentPayments || [];
+          const lastPaymentDate =
+            payments.length > 0
+              ? new Date(Math.max(...payments.map((p) => new Date(p.payment_date))))
+              : new Date(inst.start_date);
+
+          const nextDueDate = addMonths(lastPaymentDate, 1);
+          if (nextDueDate > maxDueDate) return null;
+
+          const daysOverdue = Math.floor((now - nextDueDate) / DAY_MS);
+          const monthlyPayment = parseFloat(inst.monthly_payment || 0);
+          const remainingAmount = parseFloat(inst.remaining_amount || 0);
+          const overdueAmount = daysOverdue > 0 ? Math.min(monthlyPayment, remainingAmount) : 0;
+
           return {
-            installment_id: installment.id,
-            customer_id: installment.customer_id,
-            customer_name: installment.Customer.name,
-            customer_phone: installment.Customer.phone,
-            customer_address: installment.Customer.address,
-            governorate_name: installment.Customer.Governorate?.name || null,
-            total_amount: parseFloat(installment.total_amount),
-            monthly_payment: parseFloat(installment.monthly_payment),
-            remaining_amount: parseFloat(installment.remaining_amount),
-            start_date: installment.start_date,
-            last_payment_date: lastPaymentDate.toISOString().split("T")[0],
-            next_due_date: nextDueDate.toISOString().split("T")[0],
+            installment_id: inst.id,
+            client_id: inst.client_id,
+            card_number: inst.Client?.card_number ?? null,
+            client_name: inst.Client?.name ?? null,
+            client_phone: inst.Client?.phone ?? null,
+            client_address: inst.Client?.address ?? null,
+            client_grade: inst.Client?.client_grade ?? null,
+            governorate_name: inst.Client?.Governorate?.name ?? null,
+            total_amount: parseFloat(inst.total_amount || 0),
+            monthly_payment: monthlyPayment,
+            remaining_amount: remainingAmount,
+            start_date: toDateOnlyString(inst.start_date),
+            last_payment_date: toDateOnlyString(lastPaymentDate),
+            next_due_date: toDateOnlyString(nextDueDate),
             days_overdue: daysOverdue,
-            overdue_amount:
-              daysOverdue > 0 ? parseFloat(installment.monthly_payment) : 0,
+            overdue_amount: overdueAmount,
+            priority: calculatePriority(daysOverdue),
           };
-        }
-        return null;
-      })
-      .filter(Boolean);
+        })
+        .filter(Boolean);
 
-    return this._processInstallmentsResults(processedResults);
-  } catch (error) {
-    logger.error("Error in getDueInstallments (Sequelize):", error);
-    throw new AppError("خطأ في الحصول على الأقساط المستحقة", 500);
+      const uniqueClients = new Set(items.map((item) => item.client_id));
+      const totalOverdueAmount = items.reduce((sum, item) => sum + item.overdue_amount, 0);
+      const totalRemainingAmount = items.reduce((sum, item) => sum + item.remaining_amount, 0);
+
+      const summary = {
+        overdue: items.filter((i) => i.days_overdue > 0).length,
+        due_today: items.filter((i) => i.days_overdue === 0).length,
+        due_this_week: items.filter((i) => i.days_overdue < 0 && i.days_overdue >= -7).length,
+      };
+
+      const isGrouped = group_by_client === true || group_by_client === 'true';
+      const groupedByClient = this._groupInstallmentsByClient(items);
+      const outputData = isGrouped ? groupedByClient : items;
+
+      return {
+        count: items.length,
+        total_clients: uniqueClients.size,
+        total_overdue_amount: totalOverdueAmount,
+        total_remaining_amount: totalRemainingAmount,
+        grouped_by_client: isGrouped,
+        summary,
+        due_installments: outputData,
+        data: outputData,
+      };
+    } catch (error) {
+      // logger.error('Error in DueInstallmentVisitsService.getDueInstallments:', error);
+      logger.error('Error in DueInstallmentVisitsService.getDueInstallments:', {
+    name: error.name,
+    message: error.message,
+    sql: error.sql,
+    stack: error.stack,
+  });
+      throw new AppError('خطأ في الحصول على الأقساط المستحقة', 500);
+    }
   }
-});
-*/
 
+  /**
+   * سجل الأقساط المُحصلة
+   */
+  async getCollectedInstallments(options = {}) {
+    const {
+      client_id,
+      installment_id,
+      governorate_id,
+      limit = 100,
+    } = options;
 
-// module.exports = new DueVisitsSequelizeService();
+    try {
+      const paymentWhere = {};
+      if (installment_id) paymentWhere.installment_id = Number(installment_id);
+
+      const clientWhere = {};
+      if (client_id) clientWhere.id = Number(client_id);
+
+      const payments = await InstallmentPayment.findAll({
+        where: paymentWhere,
+        include: [
+          {
+            model: Installment,
+            as: 'Installment',
+            required: true,
+            attributes: ['id', 'client_id', 'total_amount', 'monthly_payment', 'remaining_amount', 'status'],
+            include: [
+              {
+                model: Client,
+                as: 'Client',
+                required: true,
+                where: Object.keys(clientWhere).length ? clientWhere : undefined,
+                attributes: ['id', 'card_number', 'name', 'phone', 'address'],
+                include: [
+                  {
+                    model: Governorate,
+                    as: 'Governorate',
+                    attributes: ['id', 'name'],
+                    required: Boolean(governorate_id),
+                    ...(governorate_id ? { where: { id: Number(governorate_id) } } : {}),
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        order: [['payment_date', 'DESC']],
+        limit: Number(limit) || 100,
+      });
+
+      const totalCollected = payments.reduce((sum, p) => sum + parseFloat(p.payment_amount || 0), 0);
+
+      return {
+        count: payments.length,
+        total_collected: totalCollected,
+        data: payments,
+      };
+    } catch (error) {
+      logger.error('Error in DueInstallmentVisitsService.getCollectedInstallments:', error);
+      throw new AppError('خطأ في الحصول على سجل الأقساط المُحصلة', 500);
+    }
+  }
+
+  /**
+   * الزيارات المستحقة للشمعات (معتمد على ClientFilter + FilterCandle)
+   */
+  async getDueCandleVisits(options = {}) {
+    const {
+      client_id,
+      client_filter_id,
+      governorate_id,
+      days_ahead = 0,
+    } = options;
+
+    try {
+      const dateAttr = getCandleDateAttribute();
+      const targetDateStr = toDateOnlyString(addDays(new Date(), Number(days_ahead) || 0));
+
+      const clientWhere = {};
+      if (client_id) clientWhere.id = Number(client_id);
+      if (governorate_id) clientWhere.governorate_id = Number(governorate_id);
+
+      const clientFilterWhere = { is_active: true };
+      if (client_filter_id) clientFilterWhere.id = Number(client_filter_id);
+
+      const rows = await FilterCandle.findAll({
+        where: {
+          [dateAttr]: { [Op.lte]: targetDateStr },
+        },
+        include: [
+          {
+            model: ClientFilter,
+            as: 'ClientFilter',
+            where: clientFilterWhere,
+            required: true,
+            include: [
+              {
+                model: Client,
+                as: 'Client',
+                where: Object.keys(clientWhere).length ? clientWhere : undefined,
+                required: true,
+                include: [
+                  {
+                    model: Governorate,
+                    as: 'Governorate',
+                    attributes: ['id', 'name'],
+                    required: false,
+                  },
+                ],
+              },
+              {
+                model: Filter,
+                as: 'Filter',
+                attributes: ['id', 'name', 'stages_count', 'is_ro'],
+                required: false,
+              },
+            ],
+          },
+          {
+            model: CandleType,
+            as: 'CandleType',
+            required: false,
+          },
+        ],
+        order: [
+          [dateAttr, 'ASC'],
+          ['stage_number', 'ASC'],
+        ],
+      });
+
+      const todayStr = toDateOnlyString(new Date());
+      const groupedMap = new Map();
+
+      for (const row of rows) {
+        const cf = row.ClientFilter;
+        const client = cf?.Client;
+        const dueDateStr = row[dateAttr];
+        const daysOverdue = Math.floor((new Date(todayStr) - new Date(dueDateStr)) / DAY_MS);
+        const priority = calculatePriority(daysOverdue);
+
+        const groupKey = `${client?.id ?? 'unknown'}:${cf?.id ?? 'unknown'}`;
+        if (!groupedMap.has(groupKey)) {
+          groupedMap.set(groupKey, {
+            client_id: client?.id ?? null,
+            card_number: client?.card_number ?? null,
+            client_name: client?.name ?? null,
+            client_phone: client?.phone ?? null,
+            client_address: client?.address ?? null,
+            governorate_name: client?.Governorate?.name ?? null,
+            client_filter_id: cf?.id ?? null,
+            filter_name: cf?.Filter?.name ?? null,
+            due_candles: [],
+            total_due_candles: 0,
+            priority: 'low',
+          });
+        }
+
+        const entry = groupedMap.get(groupKey);
+        entry.due_candles.push({
+          id: row.id,
+          stage_number: row.stage_number,
+          candle_type_id: row.candle_type_id,
+          candle_name: row.CandleType?.name ?? null,
+          due_date: dueDateStr,
+          days_overdue: daysOverdue,
+          selling_price: parseFloat(row.CandleType?.selling_price || 0),
+        });
+        entry.total_due_candles += 1;
+
+        if (
+          priority === 'high' ||
+          (priority === 'medium' && entry.priority === 'low')
+        ) {
+          entry.priority = priority;
+        }
+      }
+
+      const dueVisits = Array.from(groupedMap.values());
+      const summary = {
+        overdue: dueVisits.filter((v) => v.due_candles.some((c) => c.days_overdue > 0)).length,
+        due_today: dueVisits.filter((v) => v.due_candles.some((c) => c.days_overdue === 0)).length,
+        due_this_week: dueVisits.filter((v) =>
+          v.due_candles.some((c) => c.days_overdue < 0 && c.days_overdue >= -7)
+        ).length,
+      };
+
+      return {
+        count: rows.length,
+        total_clients: dueVisits.length,
+        summary,
+        due_visits: dueVisits,
+        data: rows,
+      };
+    } catch (error) {
+      logger.error('Error in DueInstallmentVisitsService.getDueCandleVisits:', error);
+      throw new AppError('خطأ في الحصول على الزيارات المستحقة للشمعات', 500);
+    }
+  }
+
+  /**
+   * ملخص شامل للشمعات والأقساط المستحقة
+   */
+  async getDueSummary(options = {}) {
+    const [candleVisits, installments] = await Promise.all([
+      this.getDueCandleVisits(options),
+      this.getDueInstallments({ ...options, group_by_client: false }),
+    ]);
+
+    const highPriorityClients = new Set([
+      ...candleVisits.due_visits.filter((v) => v.priority === 'high').map((v) => v.client_id),
+      ...installments.due_installments.filter((i) => i.priority === 'high').map((i) => i.client_id),
+    ]);
+
+    return {
+      due_candle_visits: candleVisits.due_visits,
+      due_installments: installments.due_installments,
+      summary: {
+        total_due_visits: candleVisits.total_clients,
+        total_due_installments: installments.total_clients,
+        total_overdue_amount: installments.total_overdue_amount,
+        high_priority_customers: highPriorityClients.size,
+      },
+    };
+  }
+
+  /**
+   * إنشاء تذكير لقسط مستحق
+   */
+  async createInstallmentReminder(options = {}) {
+    const installmentId = Number(options.installment_id);
+    if (!Number.isInteger(installmentId) || installmentId <= 0) {
+      throw new AppError('installment_id يجب أن يكون رقم صحيح موجب', 400);
+    }
+
+    const installment = await Installment.findByPk(installmentId, {
+      include: [
+        {
+          model: Client,
+          as: 'Client',
+          attributes: ['id', 'name', 'phone'],
+        },
+      ],
+    });
+
+    if (!installment) {
+      throw new AppError('القسط غير موجود', 404);
+    }
+
+    const reminder = {
+      installment_id: installment.id,
+      client_id: installment.client_id,
+      client_name: installment.Client?.name ?? null,
+      client_phone: installment.Client?.phone ?? null,
+      reminder_date: new Date().toISOString(),
+      type: 'payment_due',
+      message: `تذكير: لديك قسط مستحق بقيمة ${installment.monthly_payment} جنيه`,
+      status: 'pending',
+    };
+
+    logger.info(`Prepared installment reminder for client ${installment.client_id}`);
+    return reminder;
+  }
+}
+
+module.exports = new DueInstallmentVisitsService();

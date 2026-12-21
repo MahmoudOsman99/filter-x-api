@@ -1,4 +1,3 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
@@ -10,16 +9,6 @@ module.exports = {
         primaryKey: true,
         autoIncrement: true,
       },
-      // client_id: {
-      //   type: Sequelize.INTEGER,
-      //   allowNull: false,
-      //   references: {
-      //     model: 'clients',
-      //     key: 'id',
-      //   },
-      //   onUpdate: 'CASCADE',
-      //   onDelete: 'CASCADE',
-      // },
       name: {
         type: Sequelize.STRING(200),
         allowNull: false,
@@ -76,28 +65,64 @@ module.exports = {
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
+    });
+
+    await queryInterface.addConstraint('filters', {
+      fields: ['stages_count'],
+      type: 'check',
+      name: 'filters_stages_count_check',
+      where: {
+        stages_count: {
+          [Sequelize.Op.gte]: 1,
+        },
+      },
+    });
+
+    await queryInterface.addConstraint('filters', {
+      fields: ['warranty_in_months'],
+      type: 'check',
+      name: 'filters_warranty_months_check',
+      where: {
+        warranty_in_months: {
+          [Sequelize.Op.gte]: 0,
+        },
+      },
+    });
+
+    await queryInterface.addConstraint('filters', {
+      fields: ['purchase_price'],
+      type: 'check',
+      name: 'filters_purchase_price_check',
+      where: Sequelize.or(
+        { purchase_price: null },
+        { purchase_price: { [Sequelize.Op.gte]: 0 } }
+      ),
+    });
+
+    await queryInterface.addConstraint('filters', {
+      fields: ['selling_price'],
+      type: 'check',
+      name: 'filters_selling_price_check',
+      where: Sequelize.or(
+        { selling_price: null },
+        { selling_price: { [Sequelize.Op.gte]: 0 } }
+      ),
     });
   },
 
   async down (queryInterface, Sequelize) {
+    await queryInterface.removeConstraint('filters', 'filters_selling_price_check').catch(() => {});
+    await queryInterface.removeConstraint('filters', 'filters_purchase_price_check').catch(() => {});
+    await queryInterface.removeConstraint('filters', 'filters_warranty_months_check').catch(() => {});
+    await queryInterface.removeConstraint('filters', 'filters_stages_count_check').catch(() => {});
     await queryInterface.dropTable('filters');
-  }
-  // async down (queryInterface, Sequelize) {
-  //   try {
-  //     await queryInterface.removeConstraint("client", "client_ibfk_7");
-  //     console.log("Foreign key constraint client_ibfk_43 removed from client table.");
-  //   } catch (error) {
-  //     console.warn("Could not remove foreign key constraint client_ibfk_43. It might not exist or its name is different.", error.message);
-  //   }
-  //   await queryInterface.dropTable("filters");
-  // }
-
+  },
 };
-
-

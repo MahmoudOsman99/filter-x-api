@@ -11,24 +11,24 @@ const SecurityEvent = sequelize.define(
       primaryKey: true,
     },
     event_type: {
-      type: DataTypes.ENUM([
-        'login_attempt', 'login_success', 'login_failure', 'logout',
-        'unauthorized_access', 'permission_denied', 'password_reset',
-        'account_locked', 'account_unlocked', 'token_expired',
-        'suspicious_activity', 'brute_force_attempt', 'ip_blocked',
-        'rate_limit_exceeded', 'malicious_request', 'suspicious_user_agent',
-        'sql_injection_attempt', 'xss_attempt', 'csrf_attempt',
-        'file_upload_blocked', 'admin_action', 'system_breach',
-        'data_export', 'configuration_change', 'privilege_escalation',
-        'session_hijack', 'anomalous_behavior', 'security_scan_detected',
-        'emergency_stop', 'maintenance_mode', 'system_restart'
-      ]),
+      type: DataTypes.ENUM(
+        "login_attempt", "login_success", "login_failure", "logout",
+        "unauthorized_access", "permission_denied", "password_reset",
+        "account_locked", "account_unlocked", "token_expired",
+        "suspicious_activity", "brute_force_attempt", "ip_blocked",
+        "rate_limit_exceeded", "malicious_request", "suspicious_user_agent",
+        "sql_injection_attempt", "xss_attempt", "csrf_attempt",
+        "file_upload_blocked", "admin_action", "system_breach",
+        "data_export", "configuration_change", "privilege_escalation",
+        "session_hijack", "anomalous_behavior", "security_scan_detected",
+        "emergency_stop", "maintenance_mode", "system_restart"
+      ),
       allowNull: false,
       comment: "نوع الحدث الأمني",
     },
     severity: {
-      type: DataTypes.ENUM(['low', 'medium', 'high', 'critical']),
-      defaultValue: 'medium',
+      type: DataTypes.ENUM("low", "medium", "high", "critical"),
+      defaultValue: "medium",
       comment: "مستوى خطورة الحدث الأمني",
     },
     user_id: {
@@ -41,7 +41,7 @@ const SecurityEvent = sequelize.define(
       comment: "معرف المستخدم المرتبط بالحدث",
     },
     ip_address: {
-      type: DataTypes.STRING(45), // IPv6 compatible
+      type: DataTypes.STRING(45),
       allowNull: true,
       comment: "عنوان IP المصدر",
     },
@@ -56,7 +56,7 @@ const SecurityEvent = sequelize.define(
       comment: "نقطة النهاية أو الرابط",
     },
     http_method: {
-      type: DataTypes.ENUM(['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD']),
+      type: DataTypes.ENUM("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"),
       allowNull: true,
       comment: "طريقة HTTP المستخدمة",
     },
@@ -81,17 +81,17 @@ const SecurityEvent = sequelize.define(
       comment: "وصف مفصل للحدث الأمني",
     },
     metadata: {
-      type: DataTypes.JSON,
+      type: DataTypes.JSONB,
       allowNull: true,
       comment: "بيانات إضافية منظمة",
     },
     threat_indicators: {
-      type: DataTypes.JSON,
+      type: DataTypes.JSONB,
       allowNull: true,
       comment: "مؤشرات التهديد",
     },
     geolocation: {
-      type: DataTypes.JSON,
+      type: DataTypes.JSONB,
       allowNull: true,
       comment: "بيانات الموقع الجغرافي",
     },
@@ -111,8 +111,8 @@ const SecurityEvent = sequelize.define(
       comment: "هل تم حل الحدث تلقائياً",
     },
     resolution_status: {
-      type: DataTypes.ENUM(['pending', 'investigating', 'resolved', 'false_positive', 'ignored']),
-      defaultValue: 'pending',
+      type: DataTypes.ENUM("pending", "investigating", "resolved", "false_positive", "ignored"),
+      defaultValue: "pending",
       comment: "حالة حل الحدث",
     },
     resolved_by: {
@@ -141,17 +141,18 @@ const SecurityEvent = sequelize.define(
     },
     source_system: {
       type: DataTypes.STRING(100),
-      defaultValue: 'filter-x-api',
+      defaultValue: "filter-x-api",
       comment: "النظام المصدر للحدث",
     },
     created_at: {
       type: DataTypes.DATE,
+      allowNull: false,
       defaultValue: DataTypes.NOW,
     },
     updated_at: {
       type: DataTypes.DATE,
+      allowNull: false,
       defaultValue: DataTypes.NOW,
-      onUpdate: DataTypes.NOW,
     },
   },
   {
@@ -172,128 +173,111 @@ const SecurityEvent = sequelize.define(
   }
 );
 
-// Instance methods
-SecurityEvent.prototype.isCritical = function() {
-  return this.severity === 'critical';
+SecurityEvent.prototype.isCritical = function () {
+  return this.severity === "critical";
 };
 
-SecurityEvent.prototype.isResolved = function() {
-  return ['resolved', 'false_positive', 'ignored'].includes(this.resolution_status);
+SecurityEvent.prototype.isResolved = function () {
+  return ["resolved", "false_positive", "ignored"].includes(this.resolution_status);
 };
 
-SecurityEvent.prototype.isPending = function() {
-  return this.resolution_status === 'pending';
+SecurityEvent.prototype.isPending = function () {
+  return this.resolution_status === "pending";
 };
 
-SecurityEvent.prototype.resolve = async function(resolvedBy, notes = null) {
-  this.resolution_status = 'resolved';
+SecurityEvent.prototype.resolve = async function (resolvedBy, notes = null) {
+  this.resolution_status = "resolved";
   this.resolved_by = resolvedBy;
   this.resolved_at = new Date();
   this.resolution_notes = notes;
   return await this.save();
 };
 
-SecurityEvent.prototype.markAsFalsePositive = async function(resolvedBy, notes = null) {
-  this.resolution_status = 'false_positive';
+SecurityEvent.prototype.markAsFalsePositive = async function (resolvedBy, notes = null) {
+  this.resolution_status = "false_positive";
   this.resolved_by = resolvedBy;
   this.resolved_at = new Date();
   this.resolution_notes = notes;
   return await this.save();
 };
 
-// Static methods
-SecurityEvent.findCriticalEvents = function(limit = 50) {
+SecurityEvent.findCriticalEvents = function (limit = 50) {
   return SecurityEvent.findAll({
-    where: { severity: 'critical' },
-    order: [['created_at', 'DESC']],
+    where: { severity: "critical" },
+    order: [["created_at", "DESC"]],
     limit,
     include: [
-      { model: User, as: 'User', attributes: ['id', 'username', 'full_name'] },
-      { model: User, as: 'ResolvedBy', attributes: ['id', 'username', 'full_name'] }
-    ]
+      { model: User, as: "User", attributes: ["id", "username", "full_name"] },
+      { model: User, as: "ResolvedBy", attributes: ["id", "username", "full_name"] },
+    ],
   });
 };
 
-SecurityEvent.findUnresolvedEvents = function(limit = 100) {
+SecurityEvent.findUnresolvedEvents = function (limit = 100) {
   return SecurityEvent.findAll({
-    where: { resolution_status: ['pending', 'investigating'] },
-    order: [['created_at', 'DESC']],
+    where: { resolution_status: ["pending", "investigating"] },
+    order: [["created_at", "DESC"]],
     limit,
-    include: [
-      { model: User, as: 'User', attributes: ['id', 'username', 'full_name'] }
-    ]
+    include: [{ model: User, as: "User", attributes: ["id", "username", "full_name"] }],
   });
 };
 
-SecurityEvent.findByIP = function(ipAddress, limit = 50) {
+SecurityEvent.findByIP = function (ipAddress, limit = 50) {
   return SecurityEvent.findAll({
     where: { ip_address: ipAddress },
-    order: [['created_at', 'DESC']],
-    limit
+    order: [["created_at", "DESC"]],
+    limit,
   });
 };
 
-SecurityEvent.findByUser = function(userId, limit = 50) {
+SecurityEvent.findByUser = function (userId, limit = 50) {
   return SecurityEvent.findAll({
     where: { user_id: userId },
-    order: [['created_at', 'DESC']],
-    limit
+    order: [["created_at", "DESC"]],
+    limit,
   });
 };
 
-SecurityEvent.getSecurityStats = async function() {
-  const [
-    totalEvents,
-    criticalEvents,
-    unresolvedEvents,
-    recentThreats,
-    topIPs
-  ] = await Promise.all([
-    SecurityEvent.count(),
-    SecurityEvent.count({ where: { severity: 'critical' } }),
-    SecurityEvent.count({ where: { resolution_status: ['pending', 'investigating'] } }),
-    SecurityEvent.count({ 
-      where: { 
-        created_at: { 
-          [sequelize.Sequelize.Op.gte]: new Date(Date.now() - 24 * 60 * 60 * 1000) 
-        } 
-      } 
-    }),
-    SecurityEvent.findAll({
-      attributes: [
-        'ip_address',
-        [sequelize.fn('COUNT', sequelize.col('id')), 'event_count']
-      ],
-      where: {
-        ip_address: { [sequelize.Sequelize.Op.ne]: null }
-      },
-      group: ['ip_address'],
-      order: [[sequelize.fn('COUNT', sequelize.col('id')), 'DESC']],
-      limit: 10,
-      raw: true
-    })
-  ]);
+SecurityEvent.getSecurityStats = async function () {
+  const [totalEvents, criticalEvents, unresolvedEvents, recentThreats, topIPs] =
+    await Promise.all([
+      SecurityEvent.count(),
+      SecurityEvent.count({ where: { severity: "critical" } }),
+      SecurityEvent.count({ where: { resolution_status: ["pending", "investigating"] } }),
+      SecurityEvent.count({
+        where: {
+          created_at: { [sequelize.Sequelize.Op.gte]: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+        },
+      }),
+      SecurityEvent.findAll({
+        attributes: ["ip_address", [sequelize.fn("COUNT", sequelize.col("id")), "event_count"]],
+        where: { ip_address: { [sequelize.Sequelize.Op.ne]: null } },
+        group: ["ip_address"],
+        order: [[sequelize.fn("COUNT", sequelize.col("id")), "DESC"]],
+        limit: 10,
+        raw: true,
+      }),
+    ]);
 
   return {
     total_events: totalEvents,
     critical_events: criticalEvents,
     unresolved_events: unresolvedEvents,
     recent_threats: recentThreats,
-    top_threat_ips: topIPs
+    top_threat_ips: topIPs,
   };
 };
 
-SecurityEvent.cleanupOldEvents = async function(daysToKeep = 90) {
+SecurityEvent.cleanupOldEvents = async function (daysToKeep = 90) {
   const cutoffDate = new Date(Date.now() - daysToKeep * 24 * 60 * 60 * 1000);
   return await SecurityEvent.destroy({
     where: {
       created_at: { [sequelize.Sequelize.Op.lt]: cutoffDate },
-      resolution_status: ['resolved', 'false_positive', 'ignored']
-    }
+      resolution_status: ["resolved", "false_positive", "ignored"],
+    },
   });
 };
 
-// Associations
 SecurityEvent.belongsTo(User, { foreignKey: "user_id", as: "User" });
 SecurityEvent.belongsTo(User, { foreignKey: "resolved_by", as: "ResolvedBy" });
 

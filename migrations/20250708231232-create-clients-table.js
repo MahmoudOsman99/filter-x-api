@@ -1,4 +1,3 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
@@ -12,7 +11,7 @@ module.exports = {
       },
       user_id: {
         type: Sequelize.INTEGER,
-        allowNull: true, // Can be null if client is not a registered user
+        allowNull: true,
         references: {
           model: 'users',
           key: 'id',
@@ -24,14 +23,13 @@ module.exports = {
         type: Sequelize.STRING(200),
         allowNull: false,
       },
-      cardNumber: {
+      card_number: {
         type: Sequelize.INTEGER,
         allowNull: false,
       },
       client_grade: {
         type: Sequelize.STRING(200),
       },
-      
       phone: {
         type: Sequelize.STRING(20),
         allowNull: false,
@@ -96,20 +94,19 @@ module.exports = {
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
     });
   },
 
   async down (queryInterface, Sequelize) {
     await queryInterface.dropTable('clients');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_clients_client_type";');
+  },
 };
-
-
-
-

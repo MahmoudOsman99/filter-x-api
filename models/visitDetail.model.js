@@ -7,6 +7,7 @@ const SparePart = require("./sparePart.model");
 const Product = require("./product.model");
 const Client = require("./client.model");
 const Filter = require("./filter.model");
+const Technician = require("./technician.model");
 
 const VisitDetail = sequelize.define(
   "VisitDetail",
@@ -40,6 +41,30 @@ const VisitDetail = sequelize.define(
       comment: "معرف الفلتر",
       references: {
         model: Filter,
+        key: "id",
+      },
+    },
+    client_filter_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الفلتر الخاص بالعميل",
+      references: {
+        model: "client_filters",
+        key: "id",
+      },
+    },
+    filter_candle_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف سجل الشمعة الخاص بالعميل",
+      references: {
+        model: "filter_candles",
+        key: "id",
+      },
+    },
+    technician_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف الفني المنفذ",
+      references: {
+        model: Technician,
         key: "id",
       },
     },
@@ -81,6 +106,10 @@ const VisitDetail = sequelize.define(
       allowNull: false,
       comment: "اسم العنصر",
     },
+    description: {
+      type: DataTypes.TEXT,
+      comment: "وصف العنصر",
+    },
     last_changed_date: {
       type: DataTypes.DATE,
     },
@@ -93,12 +122,12 @@ const VisitDetail = sequelize.define(
       comment: "الكمية",
     },
     unit_price: {
-      type: DataTypes.DECIMAL(6, 2),
+      type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
       comment: "سعر الوحدة",
     },
     total_price: {
-      type: DataTypes.DECIMAL(6, 2),
+      type: DataTypes.DECIMAL(12, 2),
       allowNull: false,
       comment: "إجمالي السعر",
     },
@@ -110,6 +139,34 @@ const VisitDetail = sequelize.define(
       type: DataTypes.BOOLEAN,
       defaultValue: false,
       comment: "هل تم تغيير الشمعة/القطعة؟",
+    },
+    execution_status: {
+      type: DataTypes.STRING(24),
+      allowNull: false,
+      defaultValue: "executed",
+    },
+    is_extra: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    extra_reason: {
+      type: DataTypes.TEXT,
+    },
+    rejection_reason: {
+      type: DataTypes.TEXT,
+    },
+    supply_source: {
+      type: DataTypes.STRING(32),
+      allowNull: false,
+      defaultValue: "company_stock",
+    },
+    cost_price_snapshot: {
+      type: DataTypes.DECIMAL(12, 4),
+    },
+    effect_applied_at: {
+      type: DataTypes.DATE,
+      comment: "وقت تطبيق المخزون والعمولة",
     },
     created_at: {
       type: DataTypes.DATE,
@@ -141,6 +198,7 @@ VisitDetail.belongsTo(SparePart, { foreignKey: "spare_part_id" });
 
 VisitDetail.belongsTo(Filter, { foreignKey: "filter_id" });
 VisitDetail.belongsTo(Client, { foreignKey: "client_id" });
+VisitDetail.belongsTo(Technician, { foreignKey: "technician_id" });
 // console.log("TechnicalVisit type:", typeof TechnicalVisit, TechnicalVisit.name, TechnicalVisit.prototype instanceof require("sequelize").Model);
 // كرر هذا لكل نموذج مستورد
 

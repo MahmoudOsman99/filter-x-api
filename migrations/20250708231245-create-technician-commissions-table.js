@@ -1,4 +1,3 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
@@ -22,7 +21,7 @@ module.exports = {
       },
       visit_details_id: {
         type: Sequelize.INTEGER,
-        allowNull: true, // Can be null for manual commissions
+        allowNull: true,
         references: {
           model: 'visit_details',
           key: 'id',
@@ -32,21 +31,29 @@ module.exports = {
       },
       installment_payment_id: {
         type: Sequelize.INTEGER,
-        comment: "معرف زيارة تحصيل القسط",
-        allowNull: true, // Can be null for manual commissions
+        comment: 'معرف زيارة تحصيل القسط',
+        allowNull: true,
         references: {
           model: 'installment_payments',
-          key: "id",
+          key: 'id',
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
       commission_type: {
-        type: Sequelize.ENUM('candle_change', 'spare_part_change', 'installation', "installment_payment_collection", 'visit_bonus', 'special_bonus', 'manual'),
+        type: Sequelize.ENUM(
+          'candle_change',
+          'spare_part_change',
+          'installation',
+          'installment_payment_collection',
+          'visit_bonus',
+          'special_bonus',
+          'manual'
+        ),
         allowNull: false,
       },
       commission_amount: {
-        type: Sequelize.DECIMAL(5, 2),
+        type: Sequelize.DECIMAL(10, 2),
         allowNull: false,
       },
       commission_date: {
@@ -64,7 +71,7 @@ module.exports = {
         type: Sequelize.DATEONLY,
       },
       paid_amount: {
-        type: Sequelize.DECIMAL(8, 2),
+        type: Sequelize.DECIMAL(10, 2),
       },
       paid_by: {
         type: Sequelize.INTEGER,
@@ -89,18 +96,24 @@ module.exports = {
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
+    });
+
+    await queryInterface.addIndex('technician_commissions', ['technician_id', 'commission_date'], {
+      name: 'tech_commissions_tech_date_idx',
     });
   },
 
-  async down(queryInterface, Sequelize) {
+  async down(queryInterface) {
+    await queryInterface.removeIndex('technician_commissions', 'tech_commissions_tech_date_idx').catch(() => {});
     await queryInterface.dropTable('technician_commissions');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_technician_commissions_commission_type";');
+  },
 };
-
-

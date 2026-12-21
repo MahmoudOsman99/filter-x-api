@@ -60,3 +60,15 @@ exports.generateStockReport = catchAsync(async (req, res, next) => {
     },
   });
 });
+
+exports.generateFinancialSummary = catchAsync(async (req, res) => {
+  const month = req.query.month || new Date().toISOString().slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(month) || Number(month.slice(5, 7)) < 1 || Number(month.slice(5, 7)) > 12) {
+    throw new AppError("Month must use YYYY-MM format", 400);
+  }
+  const report = await reportService.generateFinancialSummary(month);
+  res.status(200).json({
+    status: "success",
+    data: report,
+  });
+});

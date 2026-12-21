@@ -2,11 +2,11 @@
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
+  async up(queryInterface, Sequelize) {
     await queryInterface.createTable('refresh_tokens', {
       id: {
         type: Sequelize.UUID,
-        defaultValue: Sequelize.UUIDV4,
+        defaultValue: Sequelize.literal('gen_random_uuid()'),
         primaryKey: true,
       },
       user_id: {
@@ -20,7 +20,7 @@ module.exports = {
         onDelete: 'CASCADE',
       },
       token: {
-        type: Sequelize.STRING(512), // Changed from TEXT to STRING with length
+        type: Sequelize.STRING(512),
         allowNull: false,
         unique: true,
       },
@@ -33,28 +33,41 @@ module.exports = {
         defaultValue: false,
       },
       device_info: {
-        type: Sequelize.JSON,
+        type: Sequelize.JSONB,
         allowNull: true,
         comment: 'Device information for tracking (user agent, IP, etc.)',
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
     });
 
-    // Add indexes for performance
-    await queryInterface.addIndex('refresh_tokens', ['user_id']);
-    await queryInterface.addIndex('refresh_tokens', ['token']);
-    await queryInterface.addIndex('refresh_tokens', ['expires_at']);
-    await queryInterface.addIndex('refresh_tokens', ['is_revoked']);
+    await queryInterface.addIndex('refresh_tokens', ['user_id'], {
+      name: 'refresh_tokens_user_id_idx',
+    });
+    await queryInterface.addIndex('refresh_tokens', ['token'], {
+      name: 'refresh_tokens_token_idx',
+    });
+    await queryInterface.addIndex('refresh_tokens', ['expires_at'], {
+      name: 'refresh_tokens_expires_at_idx',
+    });
+    await queryInterface.addIndex('refresh_tokens', ['is_revoked'], {
+      name: 'refresh_tokens_is_revoked_idx',
+    });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface) {
+    await queryInterface.removeIndex('refresh_tokens', 'refresh_tokens_is_revoked_idx').catch(() => {});
+    await queryInterface.removeIndex('refresh_tokens', 'refresh_tokens_expires_at_idx').catch(() => {});
+    await queryInterface.removeIndex('refresh_tokens', 'refresh_tokens_token_idx').catch(() => {});
+    await queryInterface.removeIndex('refresh_tokens', 'refresh_tokens_user_id_idx').catch(() => {});
     await queryInterface.dropTable('refresh_tokens');
-  }
+  },
 };

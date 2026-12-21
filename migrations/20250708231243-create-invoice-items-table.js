@@ -1,9 +1,8 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
+  async up(queryInterface, Sequelize) {
     await queryInterface.createTable('invoice_items', {
       id: {
         type: Sequelize.INTEGER,
@@ -26,7 +25,7 @@ module.exports = {
       },
       item_id: {
         type: Sequelize.INTEGER,
-        allowNull: false, // If item_type is 'service', can choise service_id
+        allowNull: true,
       },
       item_name: {
         type: Sequelize.STRING(200),
@@ -40,27 +39,28 @@ module.exports = {
         allowNull: false,
       },
       unit_price: {
-        type: Sequelize.DECIMAL(8, 2),
+        type: Sequelize.DECIMAL(10, 2),
         allowNull: false,
       },
       total_price: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         allowNull: false,
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface) {
     await queryInterface.dropTable('invoice_items');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_invoice_items_item_type";');
+  },
 };
-
-
