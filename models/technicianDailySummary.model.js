@@ -1,4 +1,3 @@
-
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 const Technician = require("./technician.model");
@@ -47,12 +46,12 @@ const TechnicianDailySummary = sequelize.define(
       comment: "المهام الملغية",
     },
     total_collected: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
       comment: "إجمالي المبلغ المحصل",
     },
     total_commission: {
-      type: DataTypes.DECIMAL(10, 2),
+      type: DataTypes.DECIMAL(12, 2),
       defaultValue: 0,
       comment: "إجمالي العمولات",
     },
@@ -72,12 +71,13 @@ const TechnicianDailySummary = sequelize.define(
     },
     created_at: {
       type: DataTypes.DATE,
+      allowNull: false,
       defaultValue: DataTypes.NOW,
     },
     updated_at: {
       type: DataTypes.DATE,
+      allowNull: false,
       defaultValue: DataTypes.NOW,
-      onUpdate: DataTypes.NOW,
     },
   },
   {
@@ -98,5 +98,3 @@ const TechnicianDailySummary = sequelize.define(
 TechnicianDailySummary.belongsTo(Technician, { foreignKey: "technician_id" });
 
 module.exports = TechnicianDailySummary;
-
-

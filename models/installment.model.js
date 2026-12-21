@@ -6,6 +6,7 @@ const Filter = require("./filter.model");
 const Product = require("./product.model");
 const User = require("./user.model");
 const TechnicalVisit = require("./technicalVisit.model");
+const SparePart = require("./sparePart.model");
 
 const Installment = sequelize.define(
   "Installment",
@@ -40,6 +41,14 @@ const Installment = sequelize.define(
         key: "id",
       },
     },
+    spare_part_id: {
+      type: DataTypes.INTEGER,
+      comment: "معرف قطعة الغيار المقسط",
+      references: {
+        model: SparePart,
+        key: "id",
+      },
+    },
     technical_visit_id: {
       type: DataTypes.INTEGER,
       comment: "معرف الزيارة الفنية المرتبطة بالقسط",
@@ -49,7 +58,12 @@ const Installment = sequelize.define(
       },
     },
     installment_type: {
-      type: DataTypes.ENUM("filter", "product", "maintenance_remaining"),
+      type: DataTypes.ENUM(
+        "filter",
+        "product",
+        "spare_part",
+        "maintenance_remaining"
+      ),
       defaultValue: "filter",
       comment: "نوع القسط / او نوع المنتج المقسط",
     },
@@ -161,6 +175,7 @@ const Installment = sequelize.define(
 Installment.belongsTo(Client, { foreignKey: "client_id" });
 Installment.belongsTo(Product, { foreignKey: "product_id" });
 Installment.belongsTo(Filter, { foreignKey: "filter_id" });
+Installment.belongsTo(SparePart, { foreignKey: "spare_part_id" });
 Installment.belongsTo(User, { foreignKey: "created_by" });
 Installment.belongsTo(TechnicalVisit, { foreignKey: "technical_visit_id" });
 

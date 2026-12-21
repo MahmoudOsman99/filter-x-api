@@ -11,7 +11,7 @@ router.use(authController.protect);
 
 router
   .route("/")
-  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE), candleTypeController.getAllCandleTypes)
+  .get(restrictTo(roles.ADMIN, roles.MANAGER, roles.EMPLOYEE, roles.TECHNICIAN), candleTypeController.getAllCandleTypes)
   .post(restrictTo(roles.ADMIN, roles.MANAGER), candleTypeController.createCandleType);
 
 router

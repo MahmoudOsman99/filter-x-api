@@ -27,8 +27,18 @@ const TechnicianCommission = sequelize.define(
     visit_details_id: {
       type: DataTypes.INTEGER,
       comment: "معرف الزيارة",
+      allowNull: true,
       references: {
         model: VisitDetail,
+        key: "id",
+      },
+    },
+    visit_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      comment: "معرف الزيارة الفنية",
+      references: {
+        model: TechnicalVisit,
         key: "id",
       },
     },

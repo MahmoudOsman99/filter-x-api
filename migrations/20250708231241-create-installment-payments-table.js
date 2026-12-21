@@ -1,9 +1,8 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
+  async up(queryInterface, Sequelize) {
     await queryInterface.createTable('installment_payments', {
       id: {
         type: Sequelize.INTEGER,
@@ -31,7 +30,7 @@ module.exports = {
         onDelete: 'CASCADE',
       },
       payment_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         allowNull: false,
       },
       payment_date: {
@@ -61,14 +60,16 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-       employee_id: {
-      type: Sequelize.INTEGER,
-      comment: "Responsible Employee",
-      references: {
-        model: "users",
-        key: "id",
+      employee_id: {
+        type: Sequelize.INTEGER,
+        comment: 'Responsible Employee',
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
       },
-    },
       created_by: {
         type: Sequelize.INTEGER,
         references: {
@@ -80,18 +81,25 @@ module.exports = {
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
+    });
+
+    await queryInterface.addIndex('installment_payments', ['installment_id', 'payment_date'], {
+      name: 'installment_payments_inst_date_idx',
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface) {
+    await queryInterface.removeIndex('installment_payments', 'installment_payments_inst_date_idx').catch(() => {});
     await queryInterface.dropTable('installment_payments');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_installment_payments_payment_method";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_installment_payments_status";');
+  },
 };
-
-

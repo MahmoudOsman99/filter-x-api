@@ -71,8 +71,10 @@ exports.generateInstallmentReport = async () => {
       { model: Product },
       { model: Filter },
       { model: TechnicalVisit },
-      { model: Filter },
-      { model: InstallmentPayment },
+      {
+        model: InstallmentPayment,
+        as: "InstallmentPayments",
+      },
     ],
   });
 
@@ -172,10 +174,46 @@ exports.generateFinancialSummary = async (month) => {
   const installmentIncome = sum(installmentRows, "payment_amount");
   const salaryExpenses = sum(salaryRows, "amount");
   const commissionExpenses = sum(commissionRows, "amount");
-  const operationalExpenses = expenseRows.reduce(
-    (total, expense) => total + Number(expense.amount || 0),
-    0
-  );
+  const categoryValue = (categoryNames) =>
+    expenseRows
+      .filter((expense) =>
+        categoryNames.includes(String(expense.category || "").toLowerCase())
+      )
+      .reduce(
+        (total, expense) => total + Number(expense.amount || 0),
+        0
+      );
+
+  const rentExpenses = categoryValue([
+    "rent",
+    "inventory_rent",
+    "rent_for_inventory",
+  ]);
+  const giftExpenses = categoryValue(["gift", "gifts", "gift_expense"]);
+  const invoiceExpenses = categoryValue([
+    "invoice",
+    "invoices",
+    "invoice_expense",
+  ]);
+  const operationalExpenses = expenseRows
+    .filter((expense) => {
+      const category = String(expense.category || "").toLowerCase();
+      return ![
+        "rent",
+        "inventory_rent",
+        "rent_for_inventory",
+        "gift",
+        "gifts",
+        "gift_expense",
+        "invoice",
+        "invoices",
+        "invoice_expense",
+      ].includes(category);
+    })
+    .reduce(
+      (total, expense) => total + Number(expense.amount || 0),
+      0
+    );
 
   const expenseBreakdown = {};
   expenseRows.forEach((expense) => {
@@ -184,7 +222,12 @@ exports.generateFinancialSummary = async (month) => {
   });
 
   const totalExpenses =
-    operationalExpenses + salaryExpenses + commissionExpenses;
+    rentExpenses +
+    giftExpenses +
+    invoiceExpenses +
+    operationalExpenses +
+    salaryExpenses +
+    commissionExpenses;
   const totalIncome = visitIncome + installmentIncome;
 
   return {
@@ -202,6 +245,16 @@ exports.generateFinancialSummary = async (month) => {
       total: totalExpenses,
       by_category: expenseBreakdown,
     },
+    discounts: {
+      rent: rentExpenses,
+      salaries: salaryExpenses,
+      gifts: giftExpenses,
+      operating: operationalExpenses,
+      invoices: invoiceExpenses,
+      commissions: commissionExpenses,
+      total: totalExpenses,
+    },
+    profit: totalIncome - totalExpenses,
     net: totalIncome - totalExpenses,
   };
 };

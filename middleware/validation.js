@@ -142,7 +142,7 @@ const createTechnicalVisitSchema = Joi.object({
   client_feedback: Joi.string().allow('', null),
   client_rating: Joi.number().integer().min(1).max(5).optional(),
   status: Joi.string()
-    .valid('scheduled', 'in_progress', 'completed', 'cancelled', 'rescheduled')
+    .valid('scheduled', 'on_the_way', 'in_progress', 'completed', 'cancelled', 'rescheduled')
     .default('scheduled'),
   created_by: Joi.number().integer().positive().optional(),
   completed_at: Joi.date().optional(),

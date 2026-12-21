@@ -237,23 +237,13 @@ exports.getSummaryTechnicianCommissions = catchAsync(async (req, res, next) => {
   let limit = parseInt(req.query.limit) || 10;
   let offset = (page - 1) * limit;
   // get total commission for each technician with their details
-  let techniciansCommissions = await TechnicianCommission.findAll({
-    attributes: [
-      'technician_id',
-      [TechnicianCommission.sequelize.fn('SUM', TechnicianCommission.sequelize.col('commission_amount')), 'total_commission_amount'],
-      [TechnicianCommission.sequelize.fn('SUM', TechnicianCommission.sequelize.col('paid_amount')), 'total_paid_amount'],
-      // total unpaid amount is total commission - total paid amount
-      [literal('SUM(commission_amount) - SUM(paid_amount)'), 'total_unpaid_amount'],
-      // [TechnicianCommission.sequelize.fn('SUM', TechnicianCommission.sequelize.col('commission_amount')), 'total_unpaid_amount'],
-      // [TechnicianCommission.sequelize.fn('COUNT', TechnicianCommission.sequelize.col('id')), 'total_commission_records'],
-    ],
-    group: ['technician_id'],
+  const commissionRows = await TechnicianCommission.findAll({
     include: [
       { model: Technician, attributes: { exclude: ['salary'] } },
     ],
   });
 
-  if (!techniciansCommissions || techniciansCommissions.length === 0) {
+  if (!commissionRows || commissionRows.length === 0) {
     return res.status(200).json({
       status: "success",
       data: {
@@ -262,6 +252,33 @@ exports.getSummaryTechnicianCommissions = catchAsync(async (req, res, next) => {
       },
     });
   }
+
+  const summaries = new Map();
+  for (const row of commissionRows) {
+    const technicianId = row.technician_id;
+    if (!summaries.has(technicianId)) {
+      summaries.set(technicianId, {
+        technician_id: technicianId,
+        total_commission_amount: 0,
+        total_paid_amount: 0,
+        total_unpaid_amount: 0,
+        Technician: row.Technician || null,
+      });
+    }
+    const summary = summaries.get(technicianId);
+    const commissionAmount = Number(row.commission_amount || 0);
+    const paidAmount = Number(row.paid_amount || 0);
+    summary.total_commission_amount += commissionAmount;
+    summary.total_paid_amount += paidAmount;
+    summary.total_unpaid_amount += commissionAmount - paidAmount;
+  }
+
+  let techniciansCommissions = Array.from(summaries.values()).map((summary) => ({
+    ...summary,
+    total_commission_amount: summary.total_commission_amount.toFixed(2),
+    total_paid_amount: summary.total_paid_amount.toFixed(2),
+    total_unpaid_amount: summary.total_unpaid_amount.toFixed(2),
+  }));
 
   // // Calculate total commissions
   // const totalCommissions = techniciansCommissions.reduce((acc, curr) => {

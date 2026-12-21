@@ -1,9 +1,8 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface, Sequelize) {
+  async up(queryInterface, Sequelize) {
     await queryInterface.createTable('daily_assignments', {
       id: {
         type: Sequelize.INTEGER,
@@ -27,7 +26,7 @@ module.exports = {
       assignment_time: {
         type: Sequelize.TIME,
         allowNull: true,
-        comment: "وقت المهمة (إن وجد)",
+        comment: 'وقت المهمة (إن وجد)',
       },
       assignment_type: {
         type: Sequelize.ENUM(
@@ -103,19 +102,19 @@ module.exports = {
         defaultValue: 'pending',
       },
       expected_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
       },
       collected_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
       },
       commission_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
       },
       required_candles: {
-        type: Sequelize.JSON,
+        type: Sequelize.JSONB,
       },
       notes: {
         type: Sequelize.TEXT,
@@ -140,18 +139,26 @@ module.exports = {
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
+    });
+
+    await queryInterface.addIndex('daily_assignments', ['technician_id', 'assignment_date', 'status'], {
+      name: 'daily_assignments_tech_date_status_idx',
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface) {
+    await queryInterface.removeIndex('daily_assignments', 'daily_assignments_tech_date_status_idx').catch(() => {});
     await queryInterface.dropTable('daily_assignments');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_daily_assignments_assignment_type";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_daily_assignments_priority";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_daily_assignments_status";');
+  },
 };
-
-

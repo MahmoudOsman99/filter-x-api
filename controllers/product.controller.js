@@ -122,7 +122,7 @@ exports.getInventoryStockMovements = catchAsync(async (req, res) => {
   const { itemType } = req.params;
   const itemId = Number(req.params.itemId);
 
-  if (!["product", "candle", "spare_part"].includes(itemType)
+  if (!["product", "candle", "candle_type", "spare_part"].includes(itemType)
     || !Number.isSafeInteger(itemId)
     || itemId <= 0) {
     throw new AppError("Invalid inventory item", 400);

@@ -1,4 +1,3 @@
-
 'use strict';
 
 /** @type {import('sequelize-cli').Migration} */
@@ -66,46 +65,45 @@ module.exports = {
       },
       tds: {
         type: Sequelize.DECIMAL(6, 2),
-
       },
       ph: {
         type: Sequelize.DECIMAL(4, 2),
-        defaultValue: 7.1
+        defaultValue: 7.1,
       },
       total_cost: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
       },
       total_cost_for_changed_items: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
-        comment: "إجمالي تكلفة قطع الغيار الشمع التي تم تغييرهم",
+        comment: 'إجمالي تكلفة قطع الغيار الشمع التي تم تغييرهم',
       },
       labor_cost: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
-        comment: "تكلفة المصنعية او الخدمة",
+        comment: 'تكلفة المصنعية او الخدمة',
       },
       other_cost: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
-        comment: "تكاليف أخرى",
+        comment: 'تكاليف أخرى',
       },
       discount_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
       },
       remaining_after_discount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
-        comment: "المبلغ المتبقي بعد الخصم",
+        comment: 'المبلغ المتبقي بعد الخصم',
       },
       paid_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
       },
       remaining_amount: {
-        type: Sequelize.DECIMAL(10, 2),
+        type: Sequelize.DECIMAL(12, 2),
         defaultValue: 0,
       },
       notes: {
@@ -115,7 +113,7 @@ module.exports = {
         type: Sequelize.TEXT,
       },
       client_rating: {
-        type: Sequelize.TINYINT,
+        type: Sequelize.SMALLINT,
       },
       status: {
         type: Sequelize.ENUM(
@@ -123,10 +121,15 @@ module.exports = {
           'in_progress',
           'completed',
           'cancelled',
+                  'pending_review',
           'rescheduled'
         ),
         defaultValue: 'scheduled',
       },
+       reviewer_notes: {
+            type: Sequelize.TEXT,
+            comment: "ملاحظات المراجع",
+          },
       created_by: {
         type: Sequelize.INTEGER,
         references: {
@@ -141,18 +144,39 @@ module.exports = {
       },
       created_at: {
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updated_at: {
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'),
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
+    });
+
+    await queryInterface.addIndex('technical_visits', ['client_id'], {
+      name: 'technical_visits_client_id_idx',
+    });
+    await queryInterface.addIndex('technical_visits', ['technician_id', 'visit_date', 'status'], {
+      name: 'technical_visits_tech_date_status_idx',
+    });
+    await queryInterface.addConstraint('technical_visits', {
+      fields: ['client_rating'],
+      type: 'check',
+      name: 'technical_visits_rating_check',
+      where: Sequelize.or(
+        { client_rating: null },
+        { client_rating: { [Sequelize.Op.between]: [1, 5] } }
+      ),
     });
   },
 
-  async down(queryInterface, Sequelize) {
+  async down(queryInterface) {
+    await queryInterface.removeConstraint('technical_visits', 'technical_visits_rating_check').catch(() => {});
+    await queryInterface.removeIndex('technical_visits', 'technical_visits_tech_date_status_idx').catch(() => {});
+    await queryInterface.removeIndex('technical_visits', 'technical_visits_client_id_idx').catch(() => {});
     await queryInterface.dropTable('technical_visits');
-  }
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_technical_visits_visit_type";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_technical_visits_status";');
+  },
 };
-
-

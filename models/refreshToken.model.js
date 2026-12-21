@@ -22,7 +22,6 @@ const RefreshToken = sequelize.define(
     token: {
       type: DataTypes.STRING(512),
       allowNull: false,
-    //   unique: true,
       comment: "رمز التحديث المشفر",
     },
     expires_at: {
@@ -36,18 +35,19 @@ const RefreshToken = sequelize.define(
       comment: "هل تم إلغاء الرمز",
     },
     device_info: {
-      type: DataTypes.JSON,
+      type: DataTypes.JSONB,
       allowNull: true,
       comment: "معلومات الجهاز للتتبع",
     },
     created_at: {
       type: DataTypes.DATE,
+      allowNull: false,
       defaultValue: DataTypes.NOW,
     },
     updated_at: {
       type: DataTypes.DATE,
+      allowNull: false,
       defaultValue: DataTypes.NOW,
-      onUpdate: DataTypes.NOW,
     },
   },
   {
@@ -62,34 +62,31 @@ const RefreshToken = sequelize.define(
   }
 );
 
-// Instance methods
-RefreshToken.prototype.isExpired = function() {
+RefreshToken.prototype.isExpired = function () {
   return this.expires_at < new Date();
 };
 
-RefreshToken.prototype.isValid = function() {
+RefreshToken.prototype.isValid = function () {
   return !this.is_revoked && !this.isExpired();
 };
 
-// Static methods
-RefreshToken.cleanupExpired = async function() {
+RefreshToken.cleanupExpired = async function () {
   return await RefreshToken.destroy({
     where: {
       expires_at: {
-        [sequelize.Sequelize.Op.lt]: new Date()
-      }
-    }
+        [sequelize.Sequelize.Op.lt]: new Date(),
+      },
+    },
   });
 };
 
-RefreshToken.revokeAllForUser = async function(userId) {
+RefreshToken.revokeAllForUser = async function (userId) {
   return await RefreshToken.update(
     { is_revoked: true },
     { where: { user_id: userId } }
   );
 };
 
-// Associations
 RefreshToken.belongsTo(User, { foreignKey: "user_id" });
 
 module.exports = RefreshToken;
